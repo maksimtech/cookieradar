@@ -1106,6 +1106,7 @@ async def _run_session(
                 # twice the truth.
                 del result.trackers[:marks[0]]
                 del result.external[:marks[1]]
+                answered = len(served)
                 try:
                     await page.reload(wait_until="networkidle", timeout=timeout_ms)
                 except PlaywrightTimeoutError as e:
@@ -1118,6 +1119,13 @@ async def _run_session(
                     _add_error(result, e)
                     result.reload_failed = True
                     return result
+                # What follows measures the reloaded document, so the status is
+                # its own: a reload answered 403 or 503 kept the first load's
+                # 200, loaded no tracker, and read as OK (#134). Read from
+                # `served`, as for the first load, so a reload that answered and
+                # then timed out has its status too.
+                if len(served) > answered:
+                    result.status = served[-1]
                 await page.wait_for_timeout(2000)
     except PlaywrightError as e:
         _add_error(result, e)
