@@ -212,7 +212,9 @@ def test_the_cache_holds_law_text_and_nothing_about_the_sites(tmp_path):
 
     data = json.loads((tmp_path / "law_cache.json").read_text(encoding="utf-8"))
     assert set(data) == {"checked_at", "entries"}
-    assert [set(entry) for entry in data["entries"]] == [{"article", "text", "sha256", "fetched_at", "celex"}]
+    assert [set(entry) for entry in data["entries"]] == [
+        {"article", "text", "sha256", "fetched_at", "celex", "normalisation"}
+    ]
 
 
 def test_nothing_is_fetched_or_cached_when_nothing_is_cited(tmp_path):

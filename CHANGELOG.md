@@ -139,6 +139,17 @@ no version in this file has ever matched — 40 is not a month, and
   run ended UNVERIFIED. The banner, the refusal, the acceptance, the close X and the paywall are now
   looked for in every frame, the main one first. The iframe itself counts as a banner, and the
   report names "Reject all and subscribe" without clicking it.
+- **Normattiva's footnote references and omissis are not hashed as law text, and the law's own
+  brackets are kept (#132).** Normattiva shows amended text as `((…))` in an `ins-akn` element,
+  and uses the same element for `((57))`, a reference to a footnote, and `((...))`, where words
+  were repealed. Every `((` and `))` was replaced by a space, and a `))` closing a nested reference
+  ("lettera b))") went with them.
+  CdC 21(1)(b) was hashed as "…sul prodotto; 57", and Codice privacy 122(1), behind the
+  `pre_consent` finding, as "informato con... modalità semplificate....".
+  The markers are now dropped and only Normattiva's brackets removed, on the page's tree. Each
+  cached entry records the version of the normalisation (`normalisation`, 2), and an entry from
+  before whose hash moved is replaced without "the text … changed since the last audit": the
+  code moved it, not the law. Same change as maksimtech/apkradar#161.
 
 ### Security
 

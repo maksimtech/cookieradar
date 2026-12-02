@@ -141,8 +141,9 @@ scaricamento, rinvii compresi, termina dopo 120 secondi.
 
 - la cache dei testi di legge citati, in `~/.cookieradar/law_cache.json` (oppure
   nella cartella indicata da `COOKIERADAR_HOME`), solo quando un audit cita
-  disposizioni. Contiene i testi delle disposizioni, il loro SHA-256 e le date di
-  download e di controllo, non dati sui siti analizzati;
+  disposizioni. Contiene i testi delle disposizioni, il loro SHA-256, le date di
+  download e di controllo e la versione della normalizzazione con cui è stato
+  calcolato l'hash, non dati sui siti analizzati;
 - i report, solo se richiesti con `-o`/`--output`. Il report salvato è lo stesso
   testo stampato sul terminale: indirizzo analizzato, data e versione, domini e URL
   (troncati a 60 caratteri) delle richieste ai tracker, numero degli host esterni
