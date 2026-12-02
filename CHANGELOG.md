@@ -115,6 +115,12 @@ no version in this file has ever matched — 40 is not a month, and
 
 ### Fixed
 
+- **A bot challenge in any of the three visits makes the run ERROR (#130).** `bot_challenge`
+  read the pre-consent visit only, while `not_served` has read all three since zalando.it. A
+  challenge served to the post-reject visit, with the other two normal, left the verdict
+  UNVERIFIED and the audit citing "no refusal offered" (GDPR art. 4(11), ePrivacy art. 5(3))
+  about a banner that was not on the page it saw; a 403 there gave ERROR. The challenged visit
+  is now named in the report when it is not the first.
 - **Refusals and acceptances measured on 2026-11-27 are recognised (#97).** On sites whose
   refusal had a label no rule read, the refusal was never tested and the run ended UNVERIFIED.
   Each one was read off the page with the scanner's Chromium that day:
