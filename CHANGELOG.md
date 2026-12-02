@@ -121,6 +121,12 @@ no version in this file has ever matched — 40 is not a month, and
   UNVERIFIED and the audit citing "no refusal offered" (GDPR art. 4(11), ePrivacy art. 5(3))
   about a banner that was not on the page it saw; a 403 there gave ERROR. The challenged visit
   is now named in the report when it is not the first.
+- **A law page whose charset is no text encoding is a fetch error (#136).** httpx keeps any
+  charset `codecs.lookup` knows, and `base64`, `hex`, `rot13` and `zlib` are codecs but no text
+  encodings: decoding the body with one raised `LookupError`, which nothing caught. A 200 with
+  `Content-Type: text/html; charset=base64` skipped the EUR-Lex fallback and the cache, and no
+  provision was cited. It is now a `LawFetchError` that names the charset, and the fallback and the
+  cache apply as for any other fetch error.
 - **Refusals and acceptances measured on 2026-11-27 are recognised (#97).** On sites whose
   refusal had a label no rule read, the refusal was never tested and the run ended UNVERIFIED.
   Each one was read off the page with the scanner's Chromium that day:
