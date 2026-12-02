@@ -207,3 +207,51 @@ def test_an_error_page_is_left_to_page_not_served():
 
     assert page_not_served(result) is True
     assert bot_challenge(result).seen is False
+
+
+# ── any of the three sessions, as page_not_served ───────────────────────────
+
+def _challenged_in(session: str, *, title: str = JUST_A_MOMENT, status: int = 200) -> ScanResult:
+    """Two sessions see the site; the named one gets the edge's challenge."""
+    sessions = {
+        "pre-consent": SessionResult("pre-consent", banner_found=True, status=200,
+                                     title="Example", text="Notizie", host="www.example.it"),
+        "post-accept": SessionResult("post-accept", banner_found=True, consent_clicked=True,
+                                     other_controls=0, status=200, title="Example",
+                                     host="www.example.it"),
+        "post-reject": SessionResult("post-reject", banner_found=True, status=200,
+                                     title="Example", text="Notizie", host="www.example.it"),
+    }
+    challenged = sessions[session]
+    challenged.status, challenged.title = status, title
+    challenged.text = "Checking your browser before accessing www.example.it"
+    return ScanResult(url="https://www.example.it/", pre_consent=sessions["pre-consent"],
+                      post_accept=sessions["post-accept"], post_reject=sessions["post-reject"])
+
+
+@pytest.mark.parametrize("session", ["post-accept", "post-reject"])
+@pytest.mark.parametrize("title, status", [(JUST_A_MOMENT, 200), ("", 202)])
+def test_a_challenge_in_a_later_session_is_seen_and_named(session, title, status):
+    """`page_not_served` reads all three sessions since zalando.it (2026-10-09);
+    this read the first alone. A challenge served to the post-reject visit, with
+    the other two normal, left the verdict UNVERIFIED and the audit citing "no
+    refusal offered" (GDPR art. 4(11), ePrivacy art. 5(3)) about a banner that
+    was not on the page it saw. A 403 in the same place gave ERROR."""
+    from cookieradar.law_checker import findings_of
+    from cookieradar.scanner import Verdict, verdict
+
+    result = _challenged_in(session, title=title, status=status)
+    found = bot_challenge(result)
+
+    assert found.seen is True
+    assert session in found.describe(), "the reader is told which visit was challenged"
+    assert verdict(result) is Verdict.ERROR
+    assert not any(findings_of(result).values())
+
+
+def test_a_challenge_in_the_first_session_reads_as_before():
+    """The first visit is the usual place, and its wording stays what it was."""
+    found = bot_challenge(_challenged_in("pre-consent"))
+
+    assert found.seen is True
+    assert found.signals[0].startswith("the title says ")
