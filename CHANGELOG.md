@@ -115,6 +115,12 @@ no version in this file has ever matched — 40 is not a month, and
 
 ### Fixed
 
+- **A bot challenge in any of the three visits makes the run ERROR (#130).** `bot_challenge`
+  read the pre-consent visit only, while `not_served` has read all three since zalando.it. A
+  challenge served to the post-reject visit, with the other two normal, left the verdict
+  UNVERIFIED and the audit citing "no refusal offered" (GDPR art. 4(11), ePrivacy art. 5(3))
+  about a banner that was not on the page it saw; a 403 there gave ERROR. The challenged visit
+  is now named in the report when it is not the first.
 - **A law page whose charset is no text encoding is a fetch error (#136).** httpx keeps any
   charset `codecs.lookup` knows, and `base64`, `hex`, `rot13` and `zlib` are codecs but no text
   encodings: decoding the body with one raised `LookupError`, which nothing caught. A 200 with

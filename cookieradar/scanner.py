@@ -373,33 +373,48 @@ def bot_challenge(result: ScanResult) -> Challenge:
     seen", but they need different actions from whoever reads the report, so
     merging them would tell an operator to change their browser when the answer is
     to ask for access from this address.
+
+    Any of the three sessions, as `not_served`: the verdict rests on the
+    post-reject visit, and a challenge served there, with the other two normal,
+    left the audit citing "no refusal offered" about a page that was not the
+    site. A session after the first is named in the signals.
     """
-    pre = result.pre_consent
-    status = pre.status
+    for session in (result.pre_consent, result.post_accept, result.post_reject):
+        signals = _challenge_signals(session)
+        if signals:
+            if session is not result.pre_consent:
+                signals[0] = f"in the {session.session} session, {signals[0]}"
+            return Challenge(signals=tuple(signals))
+    return Challenge()
+
+
+def _challenge_signals(session: SessionResult) -> list[str]:
+    """What in one session says it got a challenge and not the page; [] if nothing."""
+    status = session.status
     signals: list[str] = []
-    haystack = f"{pre.title}\n{pre.text}"
+    haystack = f"{session.title}\n{session.text}"
     for pattern in CHALLENGE_TEXT:
         found = pattern.search(haystack)
         if found:
-            where = "title" if pattern.search(pre.title) else "page text"
+            where = "title" if pattern.search(session.title) else "page text"
             signals.append(f"the {where} says {found.group(0)!r}")
             break
     if status in CHALLENGE_STATUSES:
         signals.append(f"the site answered HTTP {status}, which is a challenge "
                        f"and not a page")
     if not signals:
-        return Challenge()
+        return []
 
-    named = [c["name"] for c in pre.cookies
+    named = [c["name"] for c in session.cookies
              if any(str(c.get("name", "")).startswith(p) for p in CHALLENGE_COOKIES)]
     if named:
         signals.append("bot-management cookies set: " + ", ".join(sorted(named)))
-    vendors = sorted({r.host for r in pre.external
+    vendors = sorted({r.host for r in session.external
                       if any(r.host == h or r.host.endswith(f".{h}")
                              for h in CHALLENGE_HOSTS)})
     if vendors:
         signals.append("challenge hosts contacted: " + ", ".join(vendors))
-    return Challenge(signals=tuple(signals))
+    return signals
 
 
 def find_violations(result: ScanResult) -> Violations:
