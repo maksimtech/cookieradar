@@ -126,6 +126,12 @@ no version in this file has ever matched — 40 is not a month, and
     read, and elsewhere it is "Non acconsento", which none did.
   - "Reject non-essential cookies", also named in #97, was seen on no site that day and is not
     added: a label goes in with the site that uses it.
+- **A reload after the refusal answered with an error page is not an OK verdict (#134).** Session 3
+  clicks the refusal and reloads, and the reload's response was thrown away: the session kept the
+  first load's 200. A reload that failed outright was already UNVERIFIED; one answered 403 or 503
+  loaded no tracker and read as OK, "No trackers loaded after rejection", about an error page. The
+  session's status is now the reloaded document's, so the error reaches `not_served` and the run
+  ends ERROR, as it does when any load is answered with an error.
 - **A consent banner inside an iframe is found, and its buttons are read (#96).** Sourcepoint
   renders its message in an iframe (theguardian.com and bbc.co.uk, 2026-11-27:
   `#sp_message_iframe_<n>`, "SP Consent Message"), and the scanner searched the page's main frame

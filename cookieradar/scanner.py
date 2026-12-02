@@ -1091,11 +1091,21 @@ async def _run_session(
                 # twice the truth.
                 del result.trackers[:marks[0]]
                 del result.external[:marks[1]]
+                answered = len(served)
                 try:
-                    await page.reload(wait_until="networkidle", timeout=timeout_ms)
+                    reloaded = await page.reload(wait_until="networkidle", timeout=timeout_ms)
+                    # What follows measures the reloaded document, so the status
+                    # is its own: a reload answered 403 or 503 kept the first
+                    # load's 200, loaded no tracker, and read as OK (#134).
+                    if reloaded is not None:
+                        result.status = reloaded.status
+                    elif len(served) > answered:
+                        result.status = served[-1]
                 except PlaywrightTimeoutError as e:
                     # The page answered and kept loading: measured, if incomplete
                     _add_error(result, e)
+                    if len(served) > answered:
+                        result.status = served[-1]
                 except PlaywrightError as e:
                     # Reset, aborted, gone: no page after the refusal at all. The
                     # status and the click are the first load's, and the session
