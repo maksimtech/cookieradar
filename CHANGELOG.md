@@ -115,6 +115,11 @@ no version in this file has ever matched — 40 is not a month, and
 
 ### Fixed
 
+- **A nested Normattiva point no longer overwrites the point that holds it (#138).** Every
+  `pointedList-rest-akn` at any depth in a paragraph was read as one of its points, so a list
+  inside point `a)` whose first item is also `a)` was written over it: the cited `(1)(a)` would
+  have carried the sub-point alone. Only the outermost lists are the paragraph's points now; a
+  nested one stays in the text of its point. Latent: no recorded Normattiva page has nested lists.
 - **A bot challenge in any of the three visits makes the run ERROR (#130).** `bot_challenge`
   read the pre-consent visit only, while `not_served` has read all three since zalando.it. A
   challenge served to the post-reject visit, with the other two normal, left the verdict
