@@ -19,7 +19,7 @@ WORKDIR /app
 # when only cookieradar's own code has changed. The version is the one the
 # lockfile resolves (tests/test_docker_playwright.py): an open range took
 # whatever PyPI had published the day before.
-RUN pip install --no-cache-dir --root-user-action=ignore "playwright==1.65.1"
+RUN pip install --no-cache-dir --root-user-action=ignore "playwright==1.65.2"
 # Chromium's system dependencies, which need root. The playwright command is a
 # Node 26 binary that links libatomic.so.1, absent from the slim base, so
 # libatomic1 comes first. install-deps also brings an X server (xvfb,
