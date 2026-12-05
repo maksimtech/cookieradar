@@ -187,6 +187,14 @@ no version in this file has ever matched — 40 is not a month, and
   and none of cookieradar's code parses XML. Which inputs Chromium hands to libexpat was not
   traced, so the entry rests on the flaw and not on the reach: at worst, CPU spent in one scan's
   browser until the scan's own timeouts. Review by 2026-12-15, for the upstream fix.
+- **expat CVE-2026-141595 and CVE-2026-141596 are accepted, with no fix to take.** Docker Scout
+  reported both on 2026-12-05 (alerts #365 and #364), in the same run that read the entries
+  below, so Security Posture stayed red. The first is quadratic CPU on many `#IMPLIED`
+  attribute declarations, the second a crash when a caller suspends the parser inside a CDATA
+  section of an entity. Both are unfixed in every Debian suite; upstream merged the fixes on
+  2026-12-02 (libexpat#1535, #1545), in no release yet. Chromium links libexpat in the image, as
+  for CVE-2026-137992. The entries name no scanner, so Trivy reporting them later does not turn
+  the gate red again. Review by 2026-12-15, for the upstream release.
 - **expat CVE-2026-137992 is accepted from Trivy too.** Trivy reported it on 2026-12-03 (alert
   #363), and Security Posture went red on `main` again. Its entry points to the Docker Scout one
   above, read again on 2026-12-05 in the same image. Review by 2026-12-15, for the upstream fix.
