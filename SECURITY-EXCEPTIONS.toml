@@ -122,9 +122,10 @@ libexpat through 2.11.0: defineAttribute() does not detect repeated non-ID \
 #IMPLIED or #REQUIRED attribute declarations, so a document with many \
 repeated ATTLIST declarations in its internal DTD subset makes storeAtts() \
 spend quadratic CPU (NVD, CWE-407; availability only). Reported by Docker \
-Scout on 2026-11-27 (alert #360). There is no fix to take: Debian lists it as \
-vulnerable in bookworm, trixie and sid (2.11.0-1), on Debian bug 1155562, and \
-the upstream fix, libexpat/libexpat#1537, is not merged.
+Scout on 2026-11-27 (alert #360), and by Trivy since 2026-12-03 (alert #363, \
+in the Trivy block). There is no fix to take: Debian lists it as vulnerable \
+in bookworm, trixie and sid (2.11.0-1), on Debian bug 1155562, and the \
+upstream fix, libexpat/libexpat#1537, is in no release.
 
 Measured in maksimtech/cookieradar:latest (sha256:90d9903e2755) on \
 2026-11-28. Playwright's chromium-1254 `chrome` and the \
@@ -137,6 +138,11 @@ traced: the XML of web pages goes to Chromium's own libxml2, but a page \
 reaching libexpat is not ruled out, so this entry rests on the flaw rather \
 than on the reach. At worst it is CPU spent in one scan's browser, which the \
 scan's own timeouts end. The short date is for the upstream fix.
+
+Read again on 2026-12-05: libexpat/libexpat#1537 was merged on 2026-11-30, \
+after the latest release (2.11.0, 2026-11-23), so no release carries it yet; \
+Debian still lists every suite as vulnerable, sid included. The image \
+(sha256:90d9903e2755) still has libexpat1 2.9.0-1~deb13u1.
 """
 review_by = "2026-12-15"
 
@@ -645,6 +651,31 @@ tracker; fixed only in sid.
 """
 review_by = "2026-12-31"
 
+[[exception]]
+id = "CVE-2026-34990"
+source = "Trivy"
+where = "cups 2.4.10-3+deb13u2 (libcups2t64), Chromium dependency"
+why = """
+CUPS 2.4.16 and earlier: a local unprivileged user coerces cupsd into \
+authenticating to a localhost IPP service of theirs with a reusable \
+"Authorization: Local" token, and uses it to make a file:// queue that \
+overwrites any file as root (GHSA-c54j-2vqw-wpwp). Reported by Trivy on \
+2026-12-03 (alert #362). Debian: no-dsa for trixie and bookworm, "Minor \
+issue", fixed only in sid (2.4.17-1, bugs 1132716 and 1132729), read on the \
+security tracker on 2026-12-05.
+
+The token is written and checked by cupsd, and the image has no cupsd. \
+Measured in maksimtech/cookieradar:latest (sha256:90d9903e2755) on \
+2026-12-05: libcups2t64 is the only CUPS package; there is no \
+/usr/sbin/cupsd, no /usr/lib/cups, no /run/cups, and no lp, lpadmin or \
+lpstat; the one ELF file that links libcups is Playwright's chromium-1254 \
+`chrome`, not the `chrome-headless-shell` a headless scan runs. The client \
+half of the upstream fix (OpenPrinting/cups e052dc44, cups/auth.c) makes \
+libcups send a local certificate only over a domain socket; with no cupsd \
+there is no certificate under /run/cups/certs for it to send.
+"""
+review_by = "2026-12-31"
+
 # Reviewed 2026-11-17: the xorg-server entries (CVE-2026-88812, -93516,
 # -93521, -93523) were removed: the Dockerfile purges xvfb and xserver-common,
 # and Trivy closed the alerts on 2026-11-13.
@@ -805,6 +836,22 @@ Reviewed 2026-11-17: expat 2.9.0 in trixie is still affected and untriaged on \
 the Debian tracker; fixed only in sid (2.10.0-1).
 """
 review_by = "2026-12-31"
+
+[[exception]]
+id = "CVE-2026-137992"
+source = "Trivy"
+where = "expat 2.9.0-1~deb13u1 (libexpat1), Chromium dependency"
+why = """
+libexpat through 2.11.0: repeated ATTLIST declarations in a document's \
+internal DTD subset make storeAtts() spend quadratic CPU (NVD, CWE-407; \
+availability only). Reported by Trivy on 2026-12-03 (alert #363): the flaw \
+recorded under Docker Scout in the Chromium block, reported by the other \
+scanner; the reasons and the measurement are there. Unfixed in every Debian \
+suite, sid included (bug 1155562), and the upstream fix, merged on \
+2026-11-30 as libexpat/libexpat#1537, is in no release (read on \
+2026-12-05). The short date is the Docker Scout entry's, for that release.
+"""
+review_by = "2026-12-15"
 
 [[exception]]
 id = "CVE-2026-109089"
