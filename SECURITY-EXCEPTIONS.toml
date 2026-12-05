@@ -147,6 +147,59 @@ Debian still lists every suite as vulnerable, sid included. The image \
 review_by = "2026-12-15"
 
 [[exception]]
+id = "CVE-2026-141595"
+where = "expat 2.9.0-1~deb13u1 (libexpat1), Chromium dependency"
+why = """
+libexpat through 2.11.0: storeAtts() scans an element's valueless default \
+attribute declarations at every start tag, so an internal DTD declaring many \
+#IMPLIED attributes for one element, followed by many start tags, costs \
+quadratic CPU (availability only). Unfixed in every Debian suite, sid \
+included (bug 1156125); the upstream fix, libexpat/libexpat#1535, was merged \
+on 2026-12-02 and is in no release (the latest is 2.11.0), read on \
+2026-12-05. At worst it is CPU spent in one scan's browser, which the scan's \
+own timeouts end.
+
+No `source`: Docker Scout reported it on 2026-12-05 (alert #365), Trivy not \
+yet, and Trivy reports the expat findings too, a few days later; the entry \
+covers both, and reads as unused if neither reports it.
+
+Measured in maksimtech/cookieradar:latest (sha256:90d9903e2755) on \
+2026-12-05: libexpat1 2.9.0-1~deb13u1, linked directly by Playwright's \
+chromium-1254 `chrome` and by the `chrome-headless-shell` a headless scan \
+runs. cookieradar parses no XML; what Chromium hands to libexpat is not \
+traced, as for CVE-2026-137992 above, so this entry rests on the flaw rather \
+than on the reach. The short date is for the upstream release.
+"""
+review_by = "2026-12-15"
+
+[[exception]]
+id = "CVE-2026-141596"
+where = "expat 2.9.0-1~deb13u1 (libexpat1), Chromium dependency"
+why = """
+libexpat through 2.11.0: a NULL pointer dereference in doContent() when a \
+handler suspends the parser inside a CDATA section within an internal \
+general entity, so it takes a caller that suspends parsing (XML_StopParser \
+with resumable set) as well as a crafted document; the result is a crash. \
+Unfixed in every Debian suite, sid included (bug 1156126); the upstream fix, \
+libexpat/libexpat#1545 (issue #1419), was merged on 2026-12-02 and is in no \
+release (the latest is 2.11.0), read on 2026-12-05. Chromium imports \
+XML_StopParser, so a suspending caller is not ruled out; at worst the \
+browser of one scan crashes and the scan fails.
+
+No `source`: Docker Scout reported it on 2026-12-05 (alert #364), Trivy not \
+yet, and Trivy reports the expat findings too, a few days later; the entry \
+covers both, and reads as unused if neither reports it.
+
+Measured in maksimtech/cookieradar:latest (sha256:90d9903e2755) on \
+2026-12-05: libexpat1 2.9.0-1~deb13u1, linked directly by Playwright's \
+chromium-1254 `chrome` and by the `chrome-headless-shell` a headless scan \
+runs. cookieradar parses no XML; what Chromium hands to libexpat is not \
+traced, as for CVE-2026-137992 above, so this entry rests on the flaw rather \
+than on the reach. The short date is for the upstream release.
+"""
+review_by = "2026-12-15"
+
+[[exception]]
 id = "CVE-2026-117610"
 source = "Docker Scout"
 where = "expat 2.9.0-1~deb13u1, Chromium dependency"
