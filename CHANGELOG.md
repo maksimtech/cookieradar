@@ -181,11 +181,21 @@ no version in this file has ever matched — 40 is not a month, and
   Docker Scout reported it on 2026-11-27 (alert #360), and Security Posture went red on `main`.
   libexpat through 2.11.0 spends quadratic CPU on repeated `ATTLIST` declarations in a document's
   internal DTD subset (availability only). Debian lists it as vulnerable in every suite, sid
-  included (bug 1155562), and the upstream fix is not merged. In the image of 2026-11-18,
-  Chromium's `chrome` and `chrome-headless-shell` link libexpat directly, while no Python package
+  included (bug 1155562), and the upstream fix, merged on 2026-11-30, is in no release yet. In
+  the image of 2026-11-18, Chromium's `chrome` and `chrome-headless-shell` link libexpat
+  directly, while no Python package
   and none of cookieradar's code parses XML. Which inputs Chromium hands to libexpat was not
   traced, so the entry rests on the flaw and not on the reach: at worst, CPU spent in one scan's
   browser until the scan's own timeouts. Review by 2026-12-15, for the upstream fix.
+- **expat CVE-2026-137992 is accepted from Trivy too.** Trivy reported it on 2026-12-03 (alert
+  #363), and Security Posture went red on `main` again. Its entry points to the Docker Scout one
+  above, read again on 2026-12-05 in the same image. Review by 2026-12-15, for the upstream fix.
+- **cups CVE-2026-34990 is accepted: the server it is in is not in the image.** Trivy reported it on
+  2026-12-03 (alert #362). A local user coerces cupsd into handing over its `Authorization: Local`
+  token and overwrites any file as root through a `file://` queue. The image has the client library
+  alone, with no cupsd, no `/run/cups` and no print tools, and only Playwright's full `chrome`
+  links it, not the headless shell a scan runs. Debian marks it no-dsa for trixie, fixed only in
+  sid (2.4.17-1). Review by 2026-12-31.
 - **A version from the dispatch form is checked to be a release tag before it is written, and before
   the Docker Hub login (#125, maksimtech/apkradar#151).** `docker.yml` wrote the input, `v` added,
   straight to the step outputs, after the login: a newline in it would have added outputs and image
