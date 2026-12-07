@@ -12,6 +12,8 @@ no version in this file has ever matched — 40 is not a month, and
 
 ## [Unreleased]
 
+## [2026.49] - 2026-12-07
+
 ### Changed
 
 - **The Pythons cookieradar promises follow Python's own release cycle, read as data, as in apkradar
@@ -1571,7 +1573,8 @@ the wrong consent button, and the published Docker image did not work.
   releases, PyPI publishing and Docker build/push on version tags
 - SonarCloud analysis and CodSpeed benchmarks
 
-[Unreleased]: https://github.com/maksimtech/cookieradar/compare/v2026.48...HEAD
+[Unreleased]: https://github.com/maksimtech/cookieradar/compare/v2026.49...HEAD
+[2026.49]: https://github.com/maksimtech/cookieradar/compare/v2026.48...v2026.49
 [2026.48]: https://github.com/maksimtech/cookieradar/compare/v2026.47.1...v2026.48
 [2026.47.1]: https://github.com/maksimtech/cookieradar/compare/v2026.47...v2026.47.1
 [2026.47]: https://github.com/maksimtech/cookieradar/compare/v2026.46...v2026.47
