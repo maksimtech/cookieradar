@@ -12,6 +12,14 @@ no version in this file has ever matched — 40 is not a month, and
 
 ## [Unreleased]
 
+### Security
+
+- **The entries due on 2026-12-08 are deleted: the published image no longer has what they excused.** CVE-2026-109908
+  (libfontenc1), CVE-2026-19499 (glibc `strfmon()`) and CVE-2026-5435 (glibc's resolver printing functions) were
+  accepted against the image built for 2026.48. The image published for 2026.49 has no libfontenc1 and carries libc6
+  2.41-12+deb13u5 on amd64 and arm64 (measured with `dpkg` in the pulled image), and the gate lists all three as no
+  longer reported by Docker Scout. Left in place they would fail the gate from 2026-12-09 as past their review date.
+
 ## [2026.49] - 2026-12-07
 
 ### Changed
