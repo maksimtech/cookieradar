@@ -59,19 +59,15 @@ no version in this file has ever matched — 40 is not a month, and
   checks. Tests: `tests/test_renovate_config.py`, `tests/test_renovate_gate.py`,
   `tests/test_dependency_age.py`. Alignment to apkradar, step 4 (#89).
 
-  **Three pins of the entry below go back to releases at least 14 days old.** They were taken as
-  if this repository were exempt from the wait, and it is not: codeql-action v4.39.4 → v4.39.3,
-  CodSpeed v5.8.0 → v5.6.3, sonarqube-scan-action v8.5.1 → v8.4.1, each pinned to the commit of its
-  tag, as in apkradar.
-
 - **Every action is pinned to a commit, with its full version.** 19 uses in 11 workflows named moving
   refs (`@v4`, `@v5`, `@v7`, `@v8`, and `@release/v1` in the job that holds the PyPI token). The
   owners of those refs could change what these jobs run without a pull request here. Each is now
-  pinned to the commit its ref pointed at on 2026-11-23, with the release beside it, so nothing that
-  runs changes: codeql-action v4.39.4, CodSpeed v5.8.0, setup-buildx v4.4.1, build-push v7.4.0,
-  setup-qemu v4.4.0, upload-artifact v7.0.2, gh-action-pypi-publish v1.14.3, sonarqube-scan-action
-  v8.5.1. Each commit was checked against its tag. `tests/test_actions_pinned.py`, mailradar's,
-  keeps it so.
+  pinned to the commit of a release tag, with the release beside it: codeql-action v4.39.3, CodSpeed
+  v5.6.3, setup-buildx v4.4.1, build-push v7.4.0, setup-qemu v4.4.0, upload-artifact v7.0.2,
+  gh-action-pypi-publish v1.14.3, sonarqube-scan-action v8.4.1. Every release is at least 14 days
+  old, as Renovate's rule asks: this repository is not exempt from the wait, so codeql-action,
+  CodSpeed and sonarqube-scan-action are a release behind what their refs pointed at on 2026-11-23.
+  Each commit was checked against its tag. `tests/test_actions_pinned.py`, mailradar's, keeps it so.
 - **Python 3.15 is supported, and 3.16 is the row allowed to fail.** 3.15.0 went final on 2026-10-09;
   it moves from the experimental `3.15-dev` row to the stable matrix and to the classifiers, and
   `3.16-dev` takes its place as the one row with `continue-on-error`, as in apkradar. Main's ruleset
@@ -234,18 +230,20 @@ no version in this file has ever matched — 40 is not a month, and
   `publish`, `verify` and `docker` run on a `v*` tag only, so a dispatch from a branch is a dry run
   of the build that reaches neither PyPI nor Docker Hub. Before, a dispatch from a branch ran the
   whole job. `tests/test_publish_contract.py` holds the layout.
-- **The OpenSSL entries for CVE-2026-84786 (DANE) and CVE-2026-121482 (CRL distribution points) now
-  state OpenSSL's advisory of 2026-11-24.** They said there was no advisory yet. `secadv/20261124.txt`
-  rates both Low and names 3.5.10 as the fix, scheduled for 2026-12-01; until then no release
-  contains it, and Debian still has no fixed package, so the entries stay, with the facts of that
-  day. The CVE-2026-107494 entry already said so (#108).
+- **The nine OpenSSL entries record Debian's fix, and go with this release's image.** OpenSSL
+  released 3.5.10 on 2026-12-01, and Debian shipped it to trixie-security on 2026-12-04 in
+  DSA-6682-1 (3.5.10-1~deb13u1), which fixes every OpenSSL issue accepted here. The image built from
+  main runs `apt-get upgrade` and has it, and Trivy, which reads that image, no longer reports them;
+  Docker Scout reads the image published for 2026.48, built before the DSA. The image of this
+  release is built from scratch, with no layer cache, so the entries fail the build as unused once
+  it is out, and are deleted then. Their text now says so, instead of a release scheduled for
+  2026-12-01 and no fixed Debian package.
 - **CVE-2026-107494 (OpenSSL, QUIC) is accepted until Debian ships a fix.** Trivy reports it since
   2026-11-23 against openssl 3.5.9-1~deb13u1 in the image. The fix for CVE-2026-84784 (OpenSSL
   advisory of 2026-09-29, rated Low) was incomplete, and a malicious QUIC peer can still exhaust the
   QUIC stack's memory with retransmitted NEW_CONNECTION_ID frames. OpenSSL's advisory of 2026-11-24
-  rates it Low and names 3.5.10 as the fix, scheduled for 2026-12-01; until then no release contains
-  it, and Debian has no fixed package. It is not reachable here, as checked with `ldd` in the v2026.48
-  image:
+  rates it Low and names 3.5.10 as the fix, which Debian shipped in DSA-6682-1 on 2026-12-04. It is
+  not reachable here, as checked with `ldd` in the v2026.48 image:
   - the image's libssl is loaded only by Python's `_ssl`, apt and the `openssl` binary, and Python's
     ssl exposes no QUIC;
   - Chromium, which does speak QUIC, runs it on its own BoringSSL and links no OpenSSL;
@@ -256,7 +254,7 @@ no version in this file has ever matched — 40 is not a month, and
 - **CVE-2026-124709 (OpenSSL, QUIC) stays accepted now that Trivy reports it too.** Debian moved trixie
   to openssl 3.5.9-1~deb13u1, which a fresh build installs, and Trivy reports the issue against it; the
   entry was written for Docker Scout alone, and Security Posture failed on #102. 3.5.9 does not fix it
-  (fixed upstream in 3.5.10; Debian has no fixed trixie package), and it is still not reachable:
+  (3.5.10 does, in Debian's DSA-6682-1 of 2026-12-04), and it is still not reachable:
   Python's ssl exposes no QUIC, and Chromium carries its own BoringSSL. The entry now holds for any
   scanner. Review by 2026-12-15 with the other OpenSSL entries.
 
@@ -273,8 +271,9 @@ no version in this file has ever matched — 40 is not a month, and
 - **CVE-2026-84786 (OpenSSL, DANE) is accepted until Debian ships a fix.** Docker Scout started
   reporting it on main on 2026-11-21 against the base image's openssl 3.5.7-1~deb13u3, and Security
   Posture failed. A DANE-enabled TLS client may dereference a NULL pointer on unusual certificate and
-  TLSA records; there is no OpenSSL advisory yet, the fix is openssl/openssl#33634, and Debian has no
-  fixed trixie package. It is not reachable here: Python's ssl exposes no DANE, cookieradar reads no
+  TLSA records; OpenSSL's advisory of 2026-11-24 rates it Low, the fix is openssl/openssl#33634 in
+  3.5.10, and Debian shipped it in DSA-6682-1 on 2026-12-04. It is not reachable here: Python's ssl
+  exposes no DANE, cookieradar reads no
   TLSA record, and Chromium carries its own BoringSSL. Review by 2026-12-15 with the other OpenSSL
   entries (maksimtech/apkradar#116).
 
@@ -293,8 +292,9 @@ no version in this file has ever matched — 40 is not a month, and
 
 - **CVE-2026-121482 (OpenSSL, CRL distribution points) is accepted until Debian ships a fix.** Docker
   Scout reported it on 2026-11-21: a certificate with very many CRL distribution points, verified with
-  CRL checking enabled, costs CPU time quadratic in their number (openssl/openssl#33546; no advisory
-  yet, no fixed Debian package). It is not reachable here: Python's ssl enables no CRL checking and
+  CRL checking enabled, costs CPU time quadratic in their number (openssl/openssl#33546; rated Low by
+  OpenSSL's advisory of 2026-11-24, fixed in 3.5.10 and in Debian's DSA-6682-1 of 2026-12-04). It is
+  not reachable here: Python's ssl enables no CRL checking and
   cookieradar sets none, and Chromium carries its own BoringSSL. Review by 2026-12-15 with the other
   OpenSSL entries (maksimtech/apkradar#124).
 
