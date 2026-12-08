@@ -46,6 +46,15 @@ no version in this file has ever matched — 40 is not a month, and
   accepted against the image built for 2026.48. The image published for 2026.49 has no libfontenc1 and carries libc6
   2.41-12+deb13u5 on amd64 and arm64 (measured with `dpkg` in the pulled image), and the gate lists all three as no
   longer reported by Docker Scout. Left in place they would fail the gate from 2026-12-09 as past their review date.
+- **The nine OpenSSL entries are deleted: the published image has DSA-6682-1.** CVE-2026-95691,
+  CVE-2026-95692, CVE-2026-88823 and CVE-2026-107496 (advisory of 2026-11-10), CVE-2026-107493 and
+  CVE-2026-124709 (2026-11-17), CVE-2026-84786, CVE-2026-121482 and CVE-2026-107494 (2026-11-24)
+  were accepted against openssl 3.5.7-1~deb13u3 and 3.5.9-1~deb13u1, with review on 2026-12-15
+  (maksimtech/apkradar#115). The image published for 2026.49 carries libssl3t64, openssl and
+  openssl-provider-legacy 3.5.10-1~deb13u1 on amd64 and arm64 (measured with `dpkg` in the pulled
+  image). Docker Scout closed its OpenSSL alerts by 2026-12-07T09:52Z and its analyses of the
+  published image since then report none of them; Trivy closed CVE-2026-124709 and CVE-2026-107494
+  at 2026-12-05T10:31Z. The gate run on the alerts of 2026-12-08 is clean without them.
 
 ## [2026.49] - 2026-12-07
 
