@@ -75,6 +75,15 @@ def test_the_other_cookies_measured_that_day_are_storage_too(name):
     assert stored_before_choice(_result([_cookie(name, ".subito.it")])) == [f"cookie {name} (subito.it)"]
 
 
+def test_an_ad_server_cookie_before_any_choice_is_storage():
+    """Flashtalking's `flashtalkingad1`, written on .flashtalking.com before any
+    choice and kept for more than a year, measured on a retail site on 2026-12-08.
+    flashtalking.com was not on the list: the report showed the cookie and cited
+    only the other three."""
+    cookie = _cookie("flashtalkingad1", ".flashtalking.com")
+    assert stored_before_choice(_result([cookie])) == ["cookie flashtalkingad1 (flashtalking.com)"]
+
+
 def test_the_site_s_own_session_and_consent_cookies_are_not():
     assert stored_before_choice(_result([CONSENT, SESSION])) == []
 

@@ -288,9 +288,10 @@ spots a quick manual check has. Keep these in mind before relying on a result.
   it depends on whether "Reject" was actually clicked.
 
 **Only known trackers are detected.** CookieRadar recognises a fixed list of
-34 tracking and advertising services (and all their subdomains), such
+36 tracking and advertising services (and all their subdomains), such
 as Google Analytics, Google Tag Manager, DoubleClick, Meta/Facebook,
-LinkedIn, TikTok, Microsoft Bing and Clarity, Hotjar, Adobe, Amazon Ads.
+LinkedIn, TikTok, Microsoft Bing and Clarity, Hotjar, Mouseflow, Adobe,
+Amazon Ads, Flashtalking.
 It does not detect:
 - services that are not on the list;
 - tracking through the site's own domain (first-party or server-side

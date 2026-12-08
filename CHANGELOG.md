@@ -14,6 +14,15 @@ no version in this file has ever matched — 40 is not a month, and
 
 ### Fixed
 
+- **Flashtalking and Mouseflow are recognised trackers.** On a retail site audited on 2026-12-08,
+  Flashtalking's ad server wrote `flashtalkingad1` on `.flashtalking.com` before any choice, kept
+  for more than a year, and was contacted again after the refusal; the report showed the cookie
+  and the host among the unknown ones, and cited only the other three cookies. `flashtalking.com`
+  is on the list now, so its cookie counts as storage before any choice (Codice privacy art.
+  122(1), ePrivacy art. 5(3)) and its requests after the refusal as a tracker loaded after it.
+  `mouseflow.com`, a session recorder like Hotjar and Clarity, loaded on the same site after
+  consent, is on it too. The README gave the list as 34 services: it is 36, and
+  `tests/test_scanner.py` now reads the number from the README.
 - **The Docker image installs the versions in `uv.lock`, with their hashes, as in apkradar
   (maksimtech/apkradar#178).** The Dockerfile resolved the ranges in `pyproject.toml` on the day
   of the build and pinned Playwright alone: the image published for 2026.49 carried 9 of its 20

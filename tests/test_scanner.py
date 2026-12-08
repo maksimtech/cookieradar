@@ -79,6 +79,16 @@ def test_is_tracker_contentsquare():
 def test_is_tracker_demdex():
     assert is_tracker("https://dpm.demdex.net/id") is True
 
+def test_is_tracker_flashtalking():
+    """Mediaocean's ad server: its script and its cookie, before any choice and
+    after the refusal, on a retail site on 2026-12-08."""
+    assert is_tracker("https://servedby.flashtalking.com/imp/") is True
+
+def test_is_tracker_mouseflow():
+    """A session recorder, loaded after consent on the same site: recognised, as
+    Hotjar and Clarity are."""
+    assert is_tracker("https://cdn.mouseflow.com/projects/x.js") is True
+
 
 # ─── TrackerRequest ──────────────────────────────────────────────────────────
 
@@ -137,6 +147,16 @@ def test_tracker_domains_contains_facebook():
 
 def test_tracker_domains_contains_adform():
     assert "adform.net" in TRACKER_DOMAINS
+
+def test_the_readme_counts_the_services_on_the_list():
+    """The README tells a reader how many services are recognised; it said 34
+    while the list grew to 36 with Flashtalking and Mouseflow, and no test read it."""
+    import re
+    from pathlib import Path
+    readme = " ".join((Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8").split())
+    stated = re.search(r"recognises a fixed list of (\d+) tracking and advertising services", readme)
+    assert stated, "the README no longer says how many services the list has"
+    assert int(stated.group(1)) == len(TRACKER_DOMAINS)
 
 
 # ─── _run_session mock ───────────────────────────────────────────────────────
