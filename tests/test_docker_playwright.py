@@ -9,10 +9,11 @@ on the same base image digest, had taken 1.64.1. Neither was the 1.63.0 that
 uv.lock resolves, and 1.65.1 was thirteen days short of the age the Radar wait
 for before taking a release (tests/test_dependency_age.py).
 
-Pinning the image to the locked version makes what ships the version the lock
-records, which Renovate only moves 14 days after a release, the Dockerfile line
-and the lock in one pull request (tests/test_renovate_config.py); a lock update
-that leaves the Dockerfile behind fails here, naming both.
+From 2026-11-13 the Dockerfile pinned the locked version in its own
+`pip install` line, which Renovate moved with the lock through a regex manager.
+Since 2026-12-08 the image installs every dependency from uv.lock, with hashes
+(tests/test_docker_lock.py): Playwright comes with the rest, the lock is the one
+place its version is written, and that line and the manager are gone.
 """
 from __future__ import annotations
 
@@ -38,25 +39,21 @@ def dockerfile_playwright_specs() -> list[str]:
     return re.findall(r"""pip install[^\n]*?["']?(playwright[^"'\s]*)""", text)
 
 
-def test_the_dockerfile_installs_playwright_once():
+def test_no_pip_install_names_playwright():
+    """A version written here as well as in uv.lock is one the next lock update
+    can leave behind: Playwright comes with the lock's other dependencies."""
     specs = dockerfile_playwright_specs()
-    assert len(specs) == 1, f"the Dockerfile installs playwright as {specs}"
+    assert specs == [], f"the Dockerfile installs playwright as {specs}"
 
 
-def test_the_image_installs_the_playwright_uv_lock_resolves():
-    (spec,) = dockerfile_playwright_specs()
-    expected = f"playwright=={locked_version('playwright')}"
-    assert spec == expected, f"the Dockerfile installs {spec!r}, uv.lock resolves {expected!r}"
-
-
-def test_the_nis2_document_names_the_one_dependency_the_image_pins():
-    """docs/nis2-compliance.md tells a customer that the image resolves its
-    dependencies at build time and does not read uv.lock. Both stay true of
-    everything but Playwright, so the document has to name the exception and
-    the test that keeps it in step with the lock."""
+def test_the_nis2_document_says_the_image_installs_the_lock():
+    """docs/nis2-compliance.md told a customer that the image resolves its
+    dependencies at build time, Playwright excepted. It installs uv.lock now, and
+    the document has to say so and name the test that keeps it true."""
     doc = " ".join((ROOT / "docs" / "nis2-compliance.md").read_text(encoding="utf-8").split())
-    assert "tranne Playwright" in doc
-    assert "tests/test_docker_playwright.py" in doc
+    assert "tranne Playwright" not in doc
+    assert "pip install --require-hashes" in doc
+    assert "tests/test_docker_lock.py" in doc
 
 
 # ── The Node inside Playwright ───────────────────────────────────────────────

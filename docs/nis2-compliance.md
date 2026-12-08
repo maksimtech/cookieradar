@@ -24,15 +24,18 @@ che il fornitore è in grado di dare, non un attestato di conformità.
 
 - Dipendenze dichiarate in `pyproject.toml`, con la sola versione minima. Una
   risoluzione completa è in `uv.lock`, e la CI (workflow Quality) fallisce se non
-  corrisponde più a `pyproject.toml`. `pip install cookieradar` e la build
-  dell'immagine Docker però non lo usano: risolvono le dipendenze al momento
-  dell'installazione o della build, tranne Playwright, che il Dockerfile installa
-  alla stessa versione risolta in `uv.lock` (lo verifica
-  `tests/test_docker_playwright.py`). Dal 2026-11-13: il giorno prima la build
-  aveva preso Playwright 1.65.1, uscita da un giorno, e non si era conclusa.
-  Dal 2026-11-15 (release 2026.47.1) la versione fissata è proprio la 1.65.1, la
-  prima il cui Node include le correzioni di sicurezza dell'11 novembre; il
-  Dockerfile installa prima `libatomic1`, la libreria che mancava a quel Node.
+  corrisponde più a `pyproject.toml`. `pip install cookieradar` però non lo usa:
+  risolve le dipendenze al momento dell'installazione. L'immagine Docker invece,
+  dal 2026-12-08, installa le versioni di `uv.lock`, Playwright compreso, con i
+  loro hash (`pip install --require-hashes`), senza risolvere di nuovo gli
+  intervalli di `pyproject.toml`, e la costruzione si ferma se il lock non soddisfa
+  CookieRadar (`pip check`); lo controlla `tests/test_docker_lock.py`. Prima la
+  build risolveva le dipendenze sul momento e, dal 2026-11-13, fissava solo
+  Playwright: il giorno prima aveva preso la 1.65.1, uscita da un giorno, e non si
+  era conclusa. `tests/test_docker_playwright.py` controlla che il lock tenga
+  almeno la 1.65.1, la prima il cui Node include le correzioni di sicurezza dell'11
+  novembre; il Dockerfile installa prima `libatomic1`, la libreria che mancava a
+  quel Node.
   Quello che un'immagine contiene davvero è nella sua SBOM (punto 6).
 - Ogni release su GitHub porta in allegato due SBOM in formato CycloneDX 1.5:
   quella dell'immagine Docker, pacchetti di sistema inclusi, e quella dell'ambiente
@@ -180,10 +183,11 @@ notifica ai clienti, procedura di rollback. In sintesi:
 - dal 2026-11-26 gli aggiornamenti delle dipendenze li chiede Renovate
   (`.github/renovate.json`), come in apkradar, al posto di Dependabot
   (`.github/dependabot.yml`, tolto quel giorno): ogni giovedì le dipendenze Python,
-  `uv.lock` e le GitHub Actions, prese almeno 14 giorni dopo l'uscita (la regola è anche
+  `uv.lock`, le GitHub Actions e l'immagine di uv con cui si costruisce l'immagine
+  Docker, prese almeno 14 giorni dopo l'uscita (la regola è anche
   in `uv`, `[tool.uv] exclude-newer`); gli aggiornamenti per una vulnerabilità nota
-  arrivano subito, senza attesa. Playwright, l'unica dipendenza che l'immagine fissa,
-  cambia nel Dockerfile e in `uv.lock` nella stessa pull request.
+  arrivano subito, senza attesa. Playwright, come le altre dipendenze, cambia solo in
+  `uv.lock`.
 
 Contatto per le segnalazioni: security@maksimtech.com.
 

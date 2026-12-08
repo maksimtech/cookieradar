@@ -330,14 +330,17 @@ def test_the_trackerdb_is_read_from_disk_only(doc):
     assert "--trackers" in doc
 
 
-def test_the_lockfile_is_not_presented_as_what_the_image_installs(doc):
-    """The Dockerfile installs with pip, which resolves `>=` ranges at build time
-    and never reads uv.lock: the document says so, and points to the image SBOM
-    for what an image really holds."""
+def test_the_lockfile_is_presented_only_as_what_the_image_installs(doc):
+    """Until 2026-12-08 the Dockerfile resolved the `>=` ranges at build time and
+    never read uv.lock, and the document said so. The image installs uv.lock now
+    (tests/test_docker_lock.py); `pip install cookieradar` still resolves the
+    ranges. The document says both, and points to the image SBOM for what an image
+    really holds."""
     dockerfile = DOCKERFILE.read_text(encoding="utf-8")
-    assert "pip install" in dockerfile
-    assert not re.search(r"\buv\b", dockerfile)
-    assert "non lo usano" in prose(doc)
+    assert re.search(r"\buv export\b", dockerfile)
+    text = prose(doc)
+    assert "`pip install cookieradar` però non lo usa" in text
+    assert "nella sua SBOM" in text
 
 
 def test_the_provenance_the_document_names_is_not_turned_off():

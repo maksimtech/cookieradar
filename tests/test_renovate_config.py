@@ -124,29 +124,16 @@ def test_no_bot_moves_the_python_we_run():
     assert set(frozen[0]["matchUpdateTypes"]) >= {"major", "minor"}
 
 
-def _playwright_managers() -> list[dict]:
-    return [m for m in config().get("customManagers", []) if m.get("depNameTemplate") == "playwright"]
-
-
-def test_renovate_reads_the_playwright_the_dockerfile_installs():
-    """The Dockerfile pins Playwright in a `pip install` line, which no built-in
-    manager reads (tests/test_docker_playwright.py). Without this, Renovate would
-    move uv.lock alone and every Playwright pull request would fail that test."""
-    [manager] = _playwright_managers()
-    assert manager["customType"] == "regex"
-    assert manager["datasourceTemplate"] == "pypi"
-    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-    # Renovate's patterns are JavaScript: (?<name>...) is Python's (?P<name>...)
-    pattern = re.compile(manager["matchStrings"][0].replace("(?<", "(?P<"))
-    found = [m.group("currentValue") for m in pattern.finditer(dockerfile)]
-    assert len(found) == 1, found
-    files = [re.compile(p.strip("/")) for p in manager["managerFilePatterns"]]
-    assert any(f.search("Dockerfile") for f in files), manager["managerFilePatterns"]
-
-
-def test_playwright_moves_in_the_dockerfile_and_the_lock_together():
+def test_playwright_is_moved_in_the_lock_alone():
+    """From 2026-11-13 to 2026-12-08 the Dockerfile pinned Playwright in a
+    `pip install` line, read by a regex manager and grouped with the lock so the
+    two moved in one pull request. The image installs uv.lock now
+    (tests/test_docker_lock.py): a manager or a group left for that line would
+    describe a pin that no longer exists."""
+    managers = [m for m in config().get("customManagers", []) if m.get("depNameTemplate") == "playwright"]
+    assert managers == [], managers
     group = [r for r in rules() if r.get("matchPackageNames") == ["playwright"]]
-    assert len(group) == 1 and group[0].get("groupName"), group
+    assert group == [], group
 
 
 def _matches(patterns: list[str], path: str) -> bool:
