@@ -19,16 +19,6 @@
     "schedule": ["at any time"],
     "labels": ["security"]
   },
-  "customManagers": [
-    {
-      "description": "The Dockerfile pins the Playwright uv.lock resolves, in a pip install line no built-in manager reads (tests/test_docker_playwright.py).",
-      "customType": "regex",
-      "managerFilePatterns": ["/(^|/)Dockerfile$/"],
-      "matchStrings": ["\"playwright==(?<currentValue>[^\"]+)\""],
-      "depNameTemplate": "playwright",
-      "datasourceTemplate": "pypi"
-    }
-  ],
   "packageRules": [
     {
       "description": "Lower bounds in pyproject.toml are raised by hand; Renovate moves uv.lock within them.",
@@ -55,11 +45,6 @@
       "matchDepNames": ["python"],
       "matchUpdateTypes": ["major", "minor"],
       "enabled": false
-    },
-    {
-      "description": "Playwright moves in uv.lock and in the Dockerfile in one pull request, or tests/test_docker_playwright.py fails it.",
-      "matchPackageNames": ["playwright"],
-      "groupName": "Playwright"
     }
   ]
 }

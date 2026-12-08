@@ -12,6 +12,24 @@ no version in this file has ever matched — 40 is not a month, and
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Docker image installs the versions in `uv.lock`, with their hashes, as in apkradar
+  (maksimtech/apkradar#178).** The Dockerfile resolved the ranges in `pyproject.toml` on the day
+  of the build and pinned Playwright alone: the image published for 2026.49 carried 9 of its 20
+  dependencies at another version than `uv.lock`, which holds them under the 14-day rule
+  (measured on 2026-12-08), among them httpx 0.29.0 for 0.28.1 and pydantic 2.14.4 for 2.14.3.
+  The build now runs `uv export --frozen --no-dev --no-emit-project` and installs that list with
+  `pip install --require-hashes --only-binary :all:`, before Chromium as Playwright was, so the
+  browser layers stay cached while only cookieradar's code changes; cookieradar goes in after
+  them with `--no-deps`, and `pip check` stops the build if the lock does not satisfy it. uv
+  0.13.9 comes from its own image, pinned to its digest, as a bind mount: it is in no layer of the
+  image, and Renovate moves it after the same 14 days (`tests/test_docker_lock.py`).
+  - **Playwright's own pin is gone.** The `playwright==` line, the Renovate regex manager that
+    read it and the rule that grouped it with the lock described a version written twice; the
+    lock is now the one place. `tests/test_docker_playwright.py` still requires a locked
+    Playwright whose Node has the fixes of 2026-11-11.
+
 ### Security
 
 - **The entries due on 2026-12-08 are deleted: the published image no longer has what they excused.** CVE-2026-109908

@@ -15,11 +15,23 @@ RUN apt-get update && \
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 WORKDIR /app
-# Playwright before the source, so the layers holding Chromium stay cached
-# when only cookieradar's own code has changed. The version is the one the
-# lockfile resolves (tests/test_docker_playwright.py): an open range took
-# whatever PyPI had published the day before.
-RUN pip install --no-cache-dir --root-user-action=ignore "playwright==1.65.2"
+# The dependencies before the source, so the layers holding Chromium stay cached
+# when only cookieradar's own code has changed: they are uv.lock's, Playwright
+# among them (tests/test_docker_lock.py). `uv export` writes them with their
+# hashes, and pip installs that list with `--require-hashes`. The ranges in
+# pyproject.toml used to be resolved at build time, Playwright alone pinned: the
+# image of 2026.49 carried 9 of its 20 dependencies at another version than the
+# lock's, which holds them under the 14-day rule. `--only-binary :all:`, so
+# nothing is compiled while building, under QEMU for arm64.
+#
+# uv comes from its own image, pinned to a release and its digest, as a bind
+# mount: it runs for the export and is in no layer of this image. pyproject.toml
+# and the lock go to a folder of their own, gone at the end of the instruction.
+COPY pyproject.toml uv.lock /app/lock/
+RUN --mount=from=ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d,source=/uv,target=/usr/local/bin/uv \
+    uv export --frozen --no-dev --no-emit-project --no-header --format requirements.txt --project /app/lock -o /app/lock/requirements.txt && \
+    pip install --no-cache-dir --root-user-action=ignore --only-binary :all: --require-hashes -r /app/lock/requirements.txt && \
+    rm -rf /app/lock
 # Chromium's system dependencies, which need root. The playwright command is a
 # Node 26 binary that links libatomic.so.1, absent from the slim base, so
 # libatomic1 comes first. install-deps also brings an X server (xvfb,
@@ -42,6 +54,9 @@ USER root
 # Where cookieradar comes from:
 #   local (default, CI) → the code in this repository
 #   pypi (release)      → cookieradar==COOKIERADAR_VERSION from PyPI
+# cookieradar goes in with `--no-deps`, on top of the lock's dependencies, and
+# `pip check` stops the build if they do not satisfy it: to rebuild an old
+# release from PyPI, build from its tag, whose lock goes with it.
 # pip goes once cookieradar is in, in the same layer: nothing in the image runs
 # it again, and Trivy reports the packages it vendors (tests/test_docker_pip.py).
 ARG COOKIERADAR_SOURCE=local
@@ -49,11 +64,12 @@ ARG COOKIERADAR_VERSION=
 COPY pyproject.toml README.md LICENSE /app/src/
 COPY cookieradar/ /app/src/cookieradar/
 RUN case "${COOKIERADAR_SOURCE}" in \
-        local) pip install --no-cache-dir --root-user-action=ignore /app/src ;; \
+        local) pip install --no-cache-dir --root-user-action=ignore --no-deps /app/src ;; \
         pypi) test -n "${COOKIERADAR_VERSION}" || { echo "COOKIERADAR_VERSION is required with COOKIERADAR_SOURCE=pypi" >&2; exit 1; } && \
-              pip install --no-cache-dir --root-user-action=ignore "cookieradar==${COOKIERADAR_VERSION}" ;; \
+              pip install --no-cache-dir --root-user-action=ignore --no-deps "cookieradar==${COOKIERADAR_VERSION}" ;; \
         *) echo "COOKIERADAR_SOURCE must be 'local' or 'pypi'" >&2; exit 1 ;; \
     esac && \
+    pip check && \
     pip uninstall -y --root-user-action=ignore pip && \
     rm -rf /app/src
 USER cookieradar
