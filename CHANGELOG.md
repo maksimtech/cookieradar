@@ -41,6 +41,22 @@ no version in this file has ever matched — 40 is not a month, and
 
 ### Security
 
+- **CVE-2026-148636 is accepted: the Perl module it is about is not in the image.** Docker Scout
+  reported it on 2026-12-10 against Debian's `perl` 5.40.1-6+deb13u1; the flaw is in
+  CPAN::Meta::YAML, which ships in `perl-modules-5.40` and `libcpan-meta-yaml-perl`, and the image
+  has only `perl-base`. Measured in the `latest` image on amd64 and arm64 on 2026-12-11: neither
+  package is installed and no `CPAN/Meta/YAML.pm` exists. Debian marks it no-dsa for trixie.
+  Review by 2026-12-31, with the other base-image entries.
+- **The four expat entries were reviewed on their date and hold to 2026-12-31.** CVE-2026-137992
+  (Docker Scout and Trivy), CVE-2026-141595 and CVE-2026-141596 were due on 2026-12-15. Read on
+  2026-12-11: the upstream fixes are merged but no libexpat release carries them (the latest is
+  2.11.0), the Debian bugs have no fixed version, and the rebuilt image still has libexpat1
+  2.9.0-1~deb13u1, linked by Playwright's chromium-1255 on both architectures.
+- **glibc CVE-2026-84243 and CVE-2026-136270, and dbus CVE-2026-143951, needed no entry.** Docker
+  Scout reported them on 2026-12-10; Debian fixed glibc in 2.41-12+deb13u6 (DSA-6693-1) and dbus
+  in 1.16.6-0+deb13u1 (DSA-6692-1). The `v2026.49` and `latest` images were rebuilt on 2026-12-11
+  by a dispatch of the image workflow and carry both fixes on both architectures.
+
 - **The entries due on 2026-12-08 are deleted: the published image no longer has what they excused.** CVE-2026-109908
   (libfontenc1), CVE-2026-19499 (glibc `strfmon()`) and CVE-2026-5435 (glibc's resolver printing functions) were
   accepted against the image built for 2026.48. The image published for 2026.49 has no libfontenc1 and carries libc6
