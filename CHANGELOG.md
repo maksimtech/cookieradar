@@ -14,6 +14,14 @@ no version in this file has ever matched — 40 is not a month, and
 
 ### Fixed
 
+- **Renovate moves the Scout binary's commit and tag with docker/scout-action, in the same pull
+  request.** The github-actions manager updates only the `uses: docker/scout-action@<sha> # vX.Y.Z`
+  line; the commit and tag that `.github/scripts/fetch_scout_binary.sh` is called with, one step
+  before it in `docker-scout.yml`, stayed at 1.29.0, and `tests/test_scout_binary.py` failed the
+  Actions pull request (#155, 2026-12-10, 1.29.0 to 1.30.0). A regex manager in
+  `.github/renovate.json` reads the call as the same dependency, from the same GitHub tags, and a
+  rule puts it in the "GitHub Actions" group (`tests/test_renovate_config.py`), as in mailradar
+  (maksimtech/mailradar#231).
 - **Flashtalking and Mouseflow are recognised trackers.** On a retail site audited on 2026-12-08,
   Flashtalking's ad server wrote `flashtalkingad1` on `.flashtalking.com` before any choice, kept
   for more than a year, and was contacted again after the refusal; the report showed the cookie
