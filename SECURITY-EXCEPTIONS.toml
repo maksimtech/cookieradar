@@ -1606,3 +1606,89 @@ Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
 1153598); nothing to rebuild for.
 """
 review_by = "2026-12-31"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# The Node.js inside Playwright's wheel. Docker Scout reported four High flaws on
+# 2026-12-14 against pkg:generic/node@26.13.1 at
+# site-packages/playwright/driver/node: the runtime of Playwright's driver, which
+# the wheel carries as a binary. Node 26.15.0 (security release of 2026-12-09)
+# fixes all four.
+#
+# Which Playwright carries which Node, read on 2026-12-15 from the version string
+# inside driver/node of each manylinux x86_64 wheel on PyPI:
+#
+#   playwright 1.65.2 (uv.lock, the image)   Node 26.13.1   affected
+#   playwright 1.65.3 (PyPI 2026-12-01)      Node 26.14.0   affected
+#   playwright 1.66.0 (PyPI 2026-12-10)      Node 26.15.0   fixed
+#
+# So the fix exists and is held back only by the fourteen days every dependency
+# waits here (uv `exclude-newer`, Renovate `minimumReleaseAge`): 1.66.0 may enter
+# the lock from 2026-12-24. That is the review date, and the entries go with the
+# update, not by moving the date.
+#
+# Why waiting is acceptable: the four flaws are in Node's HTTP/2, TLS and PEM
+# parsing, and the driver does no networking while cookieradar runs. scanner.py
+# starts a local Chromium (`chromium.launch`), talks to it over a pipe and opens
+# contexts with `new_context`; it uses no APIRequestContext, `route.fetch`,
+# `connect`/`connect_over_cdp`, proxy or client certificate, the features that
+# would make the driver itself speak HTTP or TLS. Every page cookieradar audits
+# is fetched by Chromium's own network stack, not by Node. Node speaks TLS only
+# at build time, when `playwright install chromium` downloads the browser from
+# Playwright's CDN on the CI runner.
+#
+# `path` scopes the entries to this one binary: a Node anywhere else in the
+# image would still fail the build.
+# ─────────────────────────────────────────────────────────────────────────────
+
+[[exception]]
+id = "CVE-2026-143941"
+source = "Docker Scout"
+path = "/usr/local/lib/python3.14/site-packages/playwright/driver/node"
+where = "Node.js 26.13.1 bundled in playwright 1.65.2 (driver/node)"
+why = """
+http2: a FileHandle could be released during in-flight reads (Node 26.15.0, \
+High). Not reached: the driver serves and fetches no HTTP/2 while cookieradar \
+runs; Chromium does the page traffic. Fixed in playwright 1.66.0, which the \
+fourteen-day rule admits from 2026-12-24; the measurement is in the block above.
+"""
+review_by = "2026-12-24"
+
+[[exception]]
+id = "CVE-2026-143942"
+source = "Docker Scout"
+path = "/usr/local/lib/python3.14/site-packages/playwright/driver/node"
+where = "Node.js 26.13.1 bundled in playwright 1.65.2 (driver/node)"
+why = """
+tls: `authorized` was not reset on renegotiation (Node 26.15.0, High). Not \
+reached: the driver opens no TLS connection while cookieradar runs; Chromium \
+does the page traffic. Fixed in playwright 1.66.0, which the fourteen-day rule \
+admits from 2026-12-24; the measurement is in the block above.
+"""
+review_by = "2026-12-24"
+
+[[exception]]
+id = "CVE-2026-143943"
+source = "Docker Scout"
+path = "/usr/local/lib/python3.14/site-packages/playwright/driver/node"
+where = "Node.js 26.13.1 bundled in playwright 1.65.2 (driver/node)"
+why = """
+tls: bracketed IPv6 server identities were mishandled (Node 26.15.0, High). \
+Not reached: the driver checks no server identity while cookieradar runs; \
+Chromium does the page traffic. Fixed in playwright 1.66.0, which the \
+fourteen-day rule admits from 2026-12-24; the measurement is in the block above.
+"""
+review_by = "2026-12-24"
+
+[[exception]]
+id = "CVE-2026-143948"
+source = "Docker Scout"
+path = "/usr/local/lib/python3.14/site-packages/playwright/driver/node"
+where = "Node.js 26.13.1 bundled in playwright 1.65.2 (driver/node)"
+why = """
+crypto: parsing a public PEM could prompt for a passphrase (Node 26.15.0, \
+High). Not reached: cookieradar passes the driver no key or certificate (no \
+client certificates, no HTTPS from the driver). Fixed in playwright 1.66.0, \
+which the fourteen-day rule admits from 2026-12-24; the measurement is in the \
+block above.
+"""
+review_by = "2026-12-24"
