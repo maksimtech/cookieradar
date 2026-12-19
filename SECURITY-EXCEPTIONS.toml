@@ -1416,6 +1416,107 @@ Debian: the review date is when to look for a base image with a fixed sqlite3.
 review_by = "2026-12-31"
 
 # ─────────────────────────────────────────────────────────────────────────────
+# sqlite3, from 2026-12-19: two FTS5 overflows Debian has not fixed or triaged
+# anywhere. Unlike the entries above, the library is the vulnerable part and
+# it is installed: these rest on nothing in the image reaching FTS5.
+# ─────────────────────────────────────────────────────────────────────────────
+
+[[exception]]
+id = "CVE-2026-154739"
+source = "Trivy"
+where = "sqlite3 3.46.1-7+deb13u2 (libsqlite3-0), python slim-trixie base image"
+why = """
+SQLite through 3.55.0: an FTS5 heap buffer overflow in fts5ExprNearIsMatch(), \
+reached by a NEAR query on an FTS5 table built with pgsz=65536 by someone who can \
+run SQL (Trivy alert #398, 2026-12-19). Debian lists it as vulnerable in every \
+suite, sid's 3.55.0-1 included, with no fix and no triage yet (security tracker and \
+bug 1158108, read on 2026-12-19). Docker Scout reports it too (below).
+
+Measured in the `latest` image (v2026.49, sha256:9a3325fa6481) on amd64 and arm64, \
+four files load libsqlite3.so.0. Python's _sqlite3 module: nothing in site-packages \
+or in cookieradar imports sqlite3. liblastlog2, a login-records library: nothing \
+logs in to the container. libsqlite3 itself. libsoftokn3, the NSS key store that \
+Playwright's Chromium loads: it runs only NSS's own statements on the cert9.db and \
+key4.db the browser creates in its profile, the library holds no FTS5, MATCH or \
+NEAR, and no page can send SQL to it. No database ships in the image. Accepted on \
+that ground: the vulnerable code is present and not reached. The review date is when \
+to look for a fixed sqlite3.
+"""
+review_by = "2026-12-31"
+
+[[exception]]
+id = "CVE-2026-154740"
+source = "Trivy"
+where = "sqlite3 3.46.1-7+deb13u2 (libsqlite3-0), python slim-trixie base image"
+why = """
+SQLite through 3.55.0: an FTS5 heap buffer overflow in fts5MergePrefixLists(), \
+reached by a prefix MATCH query on a crafted FTS5 index, from SQL the attacker runs \
+or a database file they supply (Trivy alert #399, 2026-12-19). Debian lists it as \
+vulnerable in every suite, sid's 3.55.0-1 included, with no fix and no triage yet \
+(security tracker and bug 1158108, read on 2026-12-19). Docker Scout reports it too \
+(below).
+
+Measured in the `latest` image (v2026.49, sha256:9a3325fa6481) on amd64 and arm64, \
+four files load libsqlite3.so.0. Python's _sqlite3 module: nothing in site-packages \
+or in cookieradar imports sqlite3. liblastlog2, a login-records library: nothing \
+logs in to the container. libsqlite3 itself. libsoftokn3, the NSS key store that \
+Playwright's Chromium loads: it runs only NSS's own statements on the cert9.db and \
+key4.db the browser creates in its profile, the library holds no FTS5, MATCH or \
+NEAR, and no page can send SQL to it. No database ships in the image. Accepted on \
+that ground: the vulnerable code is present and not reached. The review date is when \
+to look for a fixed sqlite3.
+"""
+review_by = "2026-12-31"
+
+[[exception]]
+id = "CVE-2026-154739"
+source = "Docker Scout"
+where = "sqlite3 3.46.1-7+deb13u2 (libsqlite3-0), python slim-trixie base image"
+why = """
+SQLite through 3.55.0: an FTS5 heap buffer overflow in fts5ExprNearIsMatch(), \
+reached by a NEAR query on an FTS5 table built with pgsz=65536 by someone who can \
+run SQL (Docker Scout alert #395, 2026-12-19). Debian lists it as vulnerable in \
+every suite, sid's 3.55.0-1 included, with no fix and no triage yet (security \
+tracker and bug 1158108, read on 2026-12-19). The flaw recorded above under Trivy, \
+reported by the other scanner.
+
+Measured in the `latest` image (v2026.49, sha256:9a3325fa6481) on amd64 and arm64, \
+four files load libsqlite3.so.0. Python's _sqlite3 module: nothing in site-packages \
+or in cookieradar imports sqlite3. liblastlog2, a login-records library: nothing \
+logs in to the container. libsqlite3 itself. libsoftokn3, the NSS key store that \
+Playwright's Chromium loads: it runs only NSS's own statements on the cert9.db and \
+key4.db the browser creates in its profile, the library holds no FTS5, MATCH or \
+NEAR, and no page can send SQL to it. No database ships in the image. Accepted on \
+that ground: the vulnerable code is present and not reached. The review date is when \
+to look for a fixed sqlite3.
+"""
+review_by = "2026-12-31"
+
+[[exception]]
+id = "CVE-2026-154740"
+source = "Docker Scout"
+where = "sqlite3 3.46.1-7+deb13u2 (libsqlite3-0), python slim-trixie base image"
+why = """
+SQLite through 3.55.0: an FTS5 heap buffer overflow in fts5MergePrefixLists(), \
+reached by a prefix MATCH query on a crafted FTS5 index, from SQL the attacker runs \
+or a database file they supply (Docker Scout alert #396, 2026-12-19). Debian lists \
+it as vulnerable in every suite, sid's 3.55.0-1 included, with no fix and no triage \
+yet (security tracker and bug 1158108, read on 2026-12-19). The flaw recorded above \
+under Trivy, reported by the other scanner.
+
+Measured in the `latest` image (v2026.49, sha256:9a3325fa6481) on amd64 and arm64, \
+four files load libsqlite3.so.0. Python's _sqlite3 module: nothing in site-packages \
+or in cookieradar imports sqlite3. liblastlog2, a login-records library: nothing \
+logs in to the container. libsqlite3 itself. libsoftokn3, the NSS key store that \
+Playwright's Chromium loads: it runs only NSS's own statements on the cert9.db and \
+key4.db the browser creates in its profile, the library holds no FTS5, MATCH or \
+NEAR, and no page can send SQL to it. No database ships in the image. Accepted on \
+that ground: the vulnerable code is present and not reached. The review date is when \
+to look for a fixed sqlite3.
+"""
+review_by = "2026-12-31"
+
+# ─────────────────────────────────────────────────────────────────────────────
 # MIT krb5, from 2026-11-13: fourteen of the CVEs of MIT's 2026-11-09 announcement
 # (kerberos-announce 2026q4/000212), fixed upstream in krb5 1.22.3. Debian has
 # no fix in any release, sid included (Debian bug 1153598). Trivy reports each
@@ -1867,3 +1968,41 @@ which the fourteen-day rule admits from 2026-12-24; the measurement is in the \
 block above.
 """
 review_by = "2026-12-24"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# A fifth Node flaw, Critical, reported by Docker Scout on 2026-12-19 against
+# the same binary. Node 26.15.0 does not fix it; 26.15.1 (2026-12-17) does:
+#
+#   playwright 1.66.0 (PyPI 2026-12-10)      Node 26.15.0   affected
+#   playwright 1.66.1 (PyPI 2026-12-18)      Node 26.15.1   fixed
+#
+# read the same way, from the version string inside driver/node of each
+# manylinux x86_64 wheel. 1.66.0 still goes in on 2026-12-24 for the four
+# above; 1.66.1 may enter the lock from 2027-01-01, the review date below.
+# ─────────────────────────────────────────────────────────────────────────────
+
+[[exception]]
+id = "CVE-2026-143945"
+source = "Docker Scout"
+path = "/usr/local/lib/python3.14/site-packages/playwright/driver/node"
+where = "Node.js 26.13.1 bundled in playwright 1.65.2 (driver/node)"
+why = """
+V8's JSON.parse() corrupts memory when it rejects certain deeply nested, \
+malformed documents (Node 26.15.1, Critical, CVSS 3.0 9.8 from the OpenJS CNA; \
+CWE-416). The attacker has to choose the malformed text that reaches \
+JSON.parse(); well-formed JSON does not trigger it.
+
+Not reached, from the driver's code (playwright-core 1.65.1 in the wheel, read \
+from the image on 2026-12-19). On cookieradar's path JSON.parse() reads only \
+JSON that a program wrote: Chromium's CDP messages over the pipe, the Python \
+client's json.dumps on stdin, Playwright's own JSON.stringify in its isolated \
+world, and selectors built from cookieradar's constants. The one call that \
+takes text a page chooses is PageBinding.dispatch, behind the \
+__playwright__binding__ binding; Playwright adds that binding only for \
+expose_binding, expose_function, route_web_socket, the recorder or WebAuthn \
+credentials in storage_state, and cookieradar uses none of them. Using one \
+would make this reachable and end this entry. Malformed CDP would take a \
+compromised Chromium first, a second flaw to chain. Fixed in playwright \
+1.66.1, which the fourteen-day rule admits from 2027-01-01.
+"""
+review_by = "2027-01-01"

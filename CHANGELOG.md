@@ -49,6 +49,20 @@ no version in this file has ever matched — 40 is not a month, and
 
 ### Security
 
+- **The Critical Node flaw in Playwright's driver (CVE-2026-143945) is accepted until 2027-01-01:
+  cookieradar does not reach it.** It is in V8's `JSON.parse()` and needs malformed JSON chosen by
+  the attacker. Read in the driver's code: on cookieradar's path `JSON.parse()` only reads JSON
+  written by Chromium, by the Python client or by Playwright itself; the one call that takes text
+  from a page sits behind a binding that only `expose_binding`, `expose_function`,
+  `route_web_socket`, the recorder or WebAuthn credentials install, and cookieradar uses none.
+  Playwright 1.66.1 carries the fixed Node 26.15.1 and is admitted by the fourteen-day rule on
+  2027-01-01; 1.66.0, due on 2026-12-24 for the four High flaws, still carries Node 26.15.0.
+- **Two SQLite FTS5 alerts of 2026-12-19 are accepted: nothing in the image reaches FTS5.**
+  CVE-2026-154739 and CVE-2026-154740 are heap overflows in SQLite's full-text search, and
+  Debian has no fix in any suite. Unlike the base-image entries of 2026-12-17, the vulnerable
+  library is installed. Measured in the `latest` image on amd64 and arm64, it is loaded by
+  Python's `sqlite3` module, which nothing imports, by `liblastlog2`, and by NSS's key store in
+  Chromium, whose SQL holds no FTS5 query. Review by 2026-12-31, with the other sqlite entries.
 - **Four base-image alerts of 2026-12-17 are accepted: the code they are about is not in the
   image.** CVE-2026-151128 and CVE-2026-151129 are in Perl's Module::Load, which ships in
   `perl-modules-5.40`; the image has only `perl-base`. CVE-2026-91094 is in `dpkg-source`
