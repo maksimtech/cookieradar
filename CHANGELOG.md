@@ -14,6 +14,20 @@ no version in this file has ever matched — 40 is not a month, and
 
 ### Fixed
 
+- **A 403 to the browser is no longer always called a refusal of the address.**
+  The report said the same thing about every error status: "a refusal at this status is the edge
+  declining the request, not a browser check ... no browser setting changes it". That was measured
+  once, on 2026-09-29, where a request with no browser got the same 403. On 2026-12-20 a public site
+  behind Akamai answered 403 "Access Denied" to headless Chromium, while a plain request and
+  Chromium with a window, from the same address, both got the site with 200: the browser had been
+  refused, `--no-headless` gets through, and the report advised the opposite. When a session gets an
+  error page, the scanner now makes one request with no browser and the browser's User-Agent
+  (`check_refusal`, recorded as `plain_status`), and the report says which was refused from what
+  that request got: the browser (try `--no-headless`), the address (no browser setting changes it),
+  or, with no answer, that it cannot tell. Nothing extra is sent when every session got the site
+  (`tests/test_refused_browser_or_address.py`). The request goes through Playwright's own HTTP
+  client, not httpx, which stays with the law sources as the NIS2 document says, and that document
+  now lists it among what the audited site receives.
 - **Renovate moves the Scout binary's commit and tag with docker/scout-action, in the same pull
   request.** The github-actions manager updates only the `uses: docker/scout-action@<sha> # vX.Y.Z`
   line; the commit and tag that `.github/scripts/fetch_scout_binary.sh` is called with, one step

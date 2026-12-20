@@ -103,6 +103,15 @@ quello che gli script della pagina decidono di inviare. Nella seconda sessione, 
 trova il pulsante, CookieRadar dà davvero il consenso, e i tracker del sito lo
 ricevono come da qualunque visitatore.
 
+Se almeno una delle tre sessioni riceve una pagina di errore (stato HTTP 400 o
+superiore), `cookieradar audit` e `cookieradar batch` mandano allo stesso indirizzo
+una sola richiesta GET in più, dopo aver chiuso il browser: la invia il client HTTP
+di Playwright, senza browser, senza eseguire la pagina e senza i cookie delle
+sessioni, con lo stesso User-Agent delle sessioni e seguendo i rinvii. Il sito
+riceve l'indirizzo IP di chi esegue l'audit, quello User-Agent e un'intestazione
+`Accept`. Serve a scrivere nel report se l'edge del sito ha rifiutato il browser o
+l'indirizzo. Se tutte e tre le sessioni ricevono il sito, questa richiesta non parte.
+
 **Chromium per conto proprio.** Playwright avvia Chromium anche con
 `--disable-background-networking` e `--disable-component-update` (letti sulla stessa
 riga di comando, il 2026-10-11). Lo stesso giorno un

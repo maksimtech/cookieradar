@@ -8,9 +8,10 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import IntEnum
+from functools import partial
 from urllib.parse import parse_qs, urlparse
 
-from playwright.async_api import BrowserContext, Cookie, Page, async_playwright
+from playwright.async_api import APIRequest, BrowserContext, Cookie, Page, async_playwright
 from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
@@ -198,6 +199,10 @@ class ScanResult:
     # The User-Agent every session announced: which browser the site believed
     # it was talking to is part of the evidence. Empty when not recorded.
     user_agent: str = ""
+    # The status a plain request got for the same URL from the same address,
+    # with no browser and the browser's User-Agent (`check_refusal`). Asked only
+    # when a session got an error page; None when not asked or not answered.
+    plain_status: int | None = None
 
 
 @dataclass
@@ -236,6 +241,54 @@ def page_not_served(result: ScanResult) -> bool:
     verdict rests on session 3; an error page there leaves it nothing to rest on.
     """
     return not_served(result) is not None
+
+
+PLAIN_TIMEOUT_MS = 15000
+
+
+async def plain_status(request: APIRequest, url: str, user_agent: str) -> int | None:
+    """The status a request with no browser gets for `url`, after redirects.
+
+    Sent with Playwright's own HTTP client, which runs in the driver and loads no
+    page: no browser, no JavaScript, no cookies from the sessions. Not httpx: the
+    NIS2 document says only the law sources are fetched with it, and
+    tests/test_nis2_evidence.py holds the package to that.
+
+    The browser's own User-Agent, so that what differs from the sessions is the
+    browser and nothing else. None when nothing answered: no status is not a
+    refusal, and reading it as one would state a cause nobody measured.
+    """
+    context = await request.new_context(
+        user_agent=user_agent or None,
+        extra_http_headers={"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"},
+        timeout=PLAIN_TIMEOUT_MS,
+    )
+    try:
+        response = await context.get(url)
+        return response.status
+    except PlaywrightError:
+        return None
+    finally:
+        await context.dispose()
+
+
+async def check_refusal(result: ScanResult, fetch) -> None:
+    """When a session got an error page, ask once without a browser.
+
+    An error status says the site was not seen; it does not say whether the edge
+    refused this address or the browser, and the two need opposite actions. Measured
+    on msi.com on 2026-09-29: `httpx` got the same 403 as the browser, so the
+    address was refused. Measured on 2026-12-20 on a public site behind Akamai,
+    from the same address: headless Chromium got 403 "Access Denied", a plain
+    request and Chromium with a window both got the site with 200. The report
+    said "no browser setting changes it" in both cases; it now says what this
+    request got.
+
+    Nothing is sent when every session got the site.
+    """
+    if not_served(result) is None:
+        return
+    result.plain_status = await fetch(result.url, result.user_agent)
 
 
 def not_served(result: ScanResult) -> tuple[str, int] | None:
@@ -1193,5 +1246,7 @@ async def scan(url: str, headless: bool = True, timeout_ms: int = DEFAULT_TIMEOU
                 setattr(result, attr, session)
         finally:
             await browser.close()
+        # After the browser is gone, so that nothing of the sessions is shared.
+        await check_refusal(result, partial(plain_status, p.request))
 
     return result
