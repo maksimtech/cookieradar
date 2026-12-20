@@ -332,9 +332,36 @@ def _not_served(status: int | None) -> str:
     headless Chromium had been detected. It had not. `httpx` with no browser at
     all gets the identical 403 from that edge, with and without a Chrome
     User-Agent, so nothing about the browser was going to change it — and an hour
-    could have gone into making Chromium look more human for no reason.
+    could have gone into making Chromium look more human for no reason. The
+    opposite has happened too, so which of the two it was is measured on each
+    audit and said once, under the tables (`_who_was_refused`).
     """
     return f"the site answered HTTP {status}: this is an error page, not the site"
+
+
+def _who_was_refused(plain: int | None) -> str:
+    """Whether the edge refused this address or the browser, from what a request
+    with no browser got (`check_refusal`).
+
+    Both have happened. On msi.com on 2026-09-29 `httpx` got the same 403 as the
+    browser: the address was refused, and making Chromium look more human would
+    have been an hour for nothing. On 2026-12-20, on a public site behind Akamai,
+    a plain request and Chromium with a window both got the site with 200 while
+    headless Chromium got 403: there the browser was refused, and the report's
+    old sentence, "no browser setting changes it", sent the reader the wrong way.
+    """
+    if plain is not None and plain < 400:
+        return (f"The browser was refused, not this address: a request from here "
+                f"with no browser got HTTP {plain}. The site's bot management turned "
+                f"the headless browser away; try again with --no-headless.")
+    if plain is not None:
+        return (f"This address was refused, not the browser: a request from here "
+                f"with no browser got HTTP {plain} too, so no browser setting changes "
+                f"it. An audit needs access from an address the site allows.")
+    return ("A request from here with no browser got no answer, so this report cannot "
+            "tell whether the edge refused this address or the browser. If it was the "
+            "browser, --no-headless may get through; if it was the address, an audit "
+            "needs access from an address the site allows.")
 
 
 def _challenged(challenge) -> str:
@@ -507,18 +534,9 @@ def _render_report(out: Console, url: str, result, law=None):
             "facts about the error page. This audit did not happen.[/red]"
         )
         # Said here and not in the tables, where a 60-column cell cuts it off and
-        # repeats it three times. The distinction is what an operator acts on: an
-        # edge refusing an address is not a browser being detected. Measured on
-        # msi.com, 2026-09-29 — httpx with no browser at all gets the identical
-        # 403, with and without a Chrome User-Agent — and reading the old message
-        # as "headless Chromium was spotted" is the wrong turn this sentence exists
-        # to prevent.
-        out.print(
-            "[dim]   A refusal at this status is the edge declining the request, "
-            "not a browser check: the same status usually comes back from any "
-            "client, so no browser setting changes it. An audit needs access from "
-            "an address the site allows.[/dim]"
-        )
+        # repeats it three times. The distinction is what an operator acts on,
+        # and it is measured, not assumed (`check_refusal`).
+        out.print(f"[dim]   {escape(_who_was_refused(result.plain_status))}[/dim]")
     elif challenge.seen:
         out.print(
             "[bold red]⛔ NOT MEASURED — a bot-management challenge answered "
