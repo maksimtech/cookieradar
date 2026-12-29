@@ -359,6 +359,21 @@ def test_the_real_file_of_this_repository_parses():
         assert dt.date.fromisoformat(entry.review_by) >= TODAY, f"{entry.id} is overdue"
 
 
+# Left where a value is still to be measured. Written as a product so that this file does not hold one.
+PLACEHOLDER = "@" * 2
+
+
+def test_no_placeholder_is_left_in_the_exceptions_file():
+    """The whole file is read as text and not entry by entry: the comments above a
+    block carry measurements the entries rest on."""
+    import pathlib
+
+    path = pathlib.Path(__file__).resolve().parent.parent / "SECURITY-EXCEPTIONS.toml"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    left = [f"{n}: {line}" for n, line in enumerate(lines, 1) if PLACEHOLDER in line]
+    assert left == []
+
+
 # ── the report ──────────────────────────────────────────────────────────────
 
 def test_the_verdict_explains_itself():
