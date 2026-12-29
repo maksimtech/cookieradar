@@ -22,21 +22,38 @@
 # Every Debian position below was read out of the security tracker with
 # `patchradar debian` rather than inferred from a scanner's one-line summary, and
 # the result changed what these entries say.
+#
+# "Measured that day", in an entry reviewed on 2026-12-28, means this. Debian was
+# read in the security tracker. The image is v2026.49, sha256:9a3325fa6481 (amd64
+# 6a8beb2ab3f7, arm64 4c39c7643860), in containers with no network:
+#   - files, on amd64 and arm64: every file name, and the libraries and functions
+#     that each of its 892 (amd64) and 889 (arm64) ELF files names;
+#   - loading, on amd64: the dynamic linker's own log and /proc during real scans,
+#     with the code of v2026.49 and with main at 2b9aecb. The test sites had pages
+#     with XML, XSLT, SVG, XHTML, WebGL and a call to print, a page that asks for a
+#     Kerberos login, and HTTPS. A process that loads five of the libraries on
+#     purpose showed that the log sees them.
+# Not done: a scan on arm64, where Chromium does not start under emulation. The
+# names looked for in its files gave the same answers.
+#
+# In an entry reviewed on 2026-12-29 it means the same image and the same two
+# versions of the code, with three more records of real scans, on amd64: every call
+# to libexpat's parser and every attempt to open an X display; the libraries loaded
+# while an HTTPS site was read to the end; the sizes asked of libstdc++'s aligned
+# operator new. Each process of the browser could write in the record, and a call
+# made on purpose showed in it. Packages, files and locales were read on both.
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Chromium's system dependencies, and the one category where chasing Debian ends
 # somewhere: `fix-elsewhere`. libxml2, cups and expat are all fixed in unstable
-# and forky and open in trixie, with no `no-dsa` — that is, nobody has decided
-# against a stable update, it simply has not happened.
-#
-# That makes these ten the only findings across the five Radar where there is
-# something concrete to ask for, and the Debian bugs to ask on are 1146744
-# (libxml2), 1132716 (cups) and 1148665 (expat). They are not "wait and hope";
-# they are a stable-update request with a version number already attached.
+# and forky and open in trixie. When this was written nobody had decided against
+# a stable update, and the Debian bugs to ask on were 1146744 (libxml2), 1132716
+# (cups) and 1148665 (expat). On 2026-12-28 Debian says that libxml2 "will be
+# fixed via point release", CVE-2026-6653 excepted: rebuild after it.
 #
 #   libxml2  trixie 2.12.7+dfsg+really2.9.14-2.1+deb13u3 → sid 2.15.4+dfsg-1
 #   cups     trixie 2.4.10-3+deb13u2                     → sid 2.4.17-1
-#   expat    trixie 2.8.3-1~deb13u1                      → sid 2.8.4-2
+#   expat    trixie 2.9.0-1~deb13u1                      → sid 2.11.0-2
 #
 # The dates are short on purpose. A fix that exists should not sit behind a
 # year-long acceptance.
@@ -46,8 +63,8 @@
 # image scan reports them by CVE. The reasons that lived in the Snyk entries are
 # in the Docker Scout and Trivy entries now. expat CVE-2026-115506, which only
 # Snyk reported then, Trivy reports since 2026-11-09: its entry is with the other
-# expat ones in the Chromium block, where the 2026-11-09 measurement found that
-# Chromium itself links the system libexpat.
+# expat ones in the Chromium block. Chromium links the system libexpat (measured on
+# 2026-11-09), and no scan makes it call the parser (measured on 2026-12-29).
 # ─────────────────────────────────────────────────────────────────────────────
 
 [[exception]]
@@ -55,42 +72,46 @@ id = "CVE-2026-74860"
 source = "Docker Scout"
 where = "libxml2 2.12.7+dfsg+really2.9.14-2.1+deb13u3, Chromium dependency"
 why = """
-Fixed in sid and forky (2.15.3+dfsg-1), open in trixie, no no-dsa — so a \
-stable update is the thing to ask for. The one libxml2 CVE of the seven with \
-no Debian bug of its own; the others sit on bug 1146744.
+libxml2: a double free in the callback for attribute declarations, reached \
+through libxml2's Python bindings by a crafted DTD.
 
-Chromium does not link libxml2, and the only installed package that depends on \
-it is libllvm19, Mesa's software renderer; cookieradar's Python code parses no \
-XML — measured in maksimtech/cookieradar:latest on 2026-11-02 (`ldd` on \
-Playwright's chromium-1248 `chrome`, `dpkg-query`, `apt-cache rdepends \
---installed`). Recorded under Snyk's id SNYK-DEBIAN13-LIBXML2-19669394 too, \
-until Snyk was retired on 2026-11-02.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: "Minor issue; will be fixed via point release" for trixie, fixed in \
+sid and forky at 2.15.3+dfsg-1 (no Debian bug of its own). No scan loads the \
+library, not even one of pages with XML, a DTD, XSLT, SVG and WebGL. The only \
+file in the image that needs it is libLLVM, for Mesa's software renderer, \
+which no scan loads either: Chromium draws WebGL with its own SwiftShader. \
+Chromium reads the XML of a page with a copy of the parser built into it, \
+which is not this package, and cookieradar's Python code imports no libxml2.
 
-Reviewed 2026-11-17: still affected in trixie, with no DSA and no no-dsa \
-decision on the Debian tracker; fixed only in sid (2.15.x). Nothing in \
-trixie-security or trixie-proposed-updates.
+Docker Scout does not report it at the moment, so the gate lists the entry as \
+settled. It is kept: libxml2 2.12.7+dfsg+really2.9.14-2.1+deb13u3 is still in \
+the image, and Debian still lists it for trixie.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-86140"
 source = "Docker Scout"
 where = "libxml2 2.12.7+dfsg+really2.9.14-2.1+deb13u3, Chromium dependency"
 why = """
-Fixed in sid/forky 2.15.4+dfsg-1, open in trixie, Debian bug 1146744.
+libxml2: a stack buffer overflow in xmlSnprintfElements(), in the DTD \
+validator.
 
-Chromium does not link libxml2, and the only installed package that depends on \
-it is libllvm19, Mesa's software renderer; cookieradar's Python code parses no \
-XML — measured in maksimtech/cookieradar:latest on 2026-11-02 (`ldd` on \
-Playwright's chromium-1248 `chrome`, `dpkg-query`, `apt-cache rdepends \
---installed`). Recorded under Snyk's id SNYK-DEBIAN13-LIBXML2-19540223 too, \
-until Snyk was retired on 2026-11-02.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: "Minor issue; will be fixed via point release" for trixie, fixed in \
+sid and forky at 2.15.4+dfsg-1 (Debian bug 1146744). No scan loads the \
+library, not even one of pages with XML, a DTD, XSLT, SVG and WebGL. The only \
+file in the image that needs it is libLLVM, for Mesa's software renderer, \
+which no scan loads either: Chromium draws WebGL with its own SwiftShader. \
+Chromium reads the XML of a page with a copy of the parser built into it, \
+which is not this package, and cookieradar's Python code imports no libxml2.
 
-Reviewed 2026-11-17: still affected in trixie, with no DSA and no no-dsa \
-decision on the Debian tracker; fixed only in sid (2.15.x). Nothing in \
-trixie-security or trixie-proposed-updates.
+Docker Scout does not report it at the moment, so the gate lists the entry as \
+settled. It is kept: libxml2 2.12.7+dfsg+really2.9.14-2.1+deb13u3 is still in \
+the image, and Debian still lists it for trixie.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 # Reviewed 2026-11-17: CVE-2026-93990 and CVE-2026-77214 (expat) were removed:
 # DSA-6566-1 fixed both in trixie-security (2.9.0-1~deb13u1), the image has
@@ -99,146 +120,104 @@ review_by = "2026-12-31"
 [[exception]]
 id = "CVE-2026-118370"
 source = "Docker Scout"
-where = "expat 2.9.0-1~deb13u1, Chromium dependency"
+where = "expat 2.9.0-1~deb13u1 (libexpat1), Chromium dependency"
 why = """
-libexpat through 2.9.0: a signed integer overflow in storeAtts() with \
-oversized attribute counts, which takes a multi-gigabyte start tag (OSV). \
-Debian: fixed in sid and forky (2.10.0-1), open in trixie with no no-dsa, so \
-a stable update is the thing to ask for, on Debian bug 1152337 (`patchradar \
-debian`, 2026-11-09). The flaw recorded under Trivy in \
-the Chromium block, reported by the other scanner; the measurement is there.
+libexpat through 2.9.0: a signed integer overflow in storeAtts(), then a \
+write out of bounds, on a start tag of several gigabytes.
 
-Reviewed 2026-11-17: expat 2.9.0 in trixie is still affected and untriaged on \
-the Debian tracker; fixed only in sid (2.10.0-1).
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: open in trixie, fixed in sid and forky at 2.10.0-1 (Debian bug \
+1152337). cookieradar parses no XML. Chromium links this library and imports \
+its parser, so what it hands over was recorded: nothing. In real scans of \
+pages with XML in every form the test site could give it, no process of the \
+browser made a single call to the parser. Chromium reads a page's XML with a \
+parser of its own. The other files that import it are fontconfig's and Mesa's \
+libraries, which made no call either. Accepted on that ground. Trivy reports \
+it too (below).
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-137992"
 source = "Docker Scout"
 where = "expat 2.9.0-1~deb13u1 (libexpat1), Chromium dependency"
 why = """
-libexpat through 2.11.0: defineAttribute() does not detect repeated non-ID \
-#IMPLIED or #REQUIRED attribute declarations, so a document with many \
-repeated ATTLIST declarations in its internal DTD subset makes storeAtts() \
-spend quadratic CPU (NVD, CWE-407; availability only). Reported by Docker \
-Scout on 2026-11-27 (alert #360), and by Trivy since 2026-12-03 (alert #363, \
-in the Trivy block). There is no fix to take: Debian lists it as vulnerable \
-in bookworm, trixie and sid (2.11.0-1), on Debian bug 1155562, and the \
-upstream fix, libexpat/libexpat#1537, is in no release.
+libexpat through 2.11.0: repeated ATTLIST declarations in a document's \
+internal DTD make storeAtts() spend quadratic CPU.
 
-Measured in maksimtech/cookieradar:latest (sha256:90d9903e2755) on \
-2026-11-28. Playwright's chromium-1254 `chrome` and the \
-`chrome-headless-shell` a headless scan runs both link libexpat.so.1 \
-directly, importing XML_GetBuffer, XML_ParserFree, XML_SetElementHandler, \
-XML_SetEntityDeclHandler, XML_SetHashSalt and XML_StopParser. fontconfig and \
-Mesa load it too. No Python package in the image imports an XML parser, and \
-cookieradar parses no XML. Which inputs Chromium hands to libexpat was not \
-traced: the XML of web pages goes to Chromium's own libxml2, but a page \
-reaching libexpat is not ruled out, so this entry rests on the flaw rather \
-than on the reach. At worst it is CPU spent in one scan's browser, which the \
-scan's own timeouts end. The short date is for the upstream fix.
-
-Read again on 2026-12-05: libexpat/libexpat#1537 was merged on 2026-11-30, \
-after the latest release (2.11.0, 2026-11-23), so no release carries it yet; \
-Debian still lists every suite as vulnerable, sid included. The image \
-(sha256:90d9903e2755) still has libexpat1 2.9.0-1~deb13u1.
-
-Read again on 2026-12-11, at the review: still no release carries \
-libexpat/libexpat#1537 (the latest is 2.11.0, 2026-11-23), Debian bug \
-1155562 has no fixed version, and the tracker lists trixie as vulnerable. \
-The image rebuilt from v2026.49 that day (sha256:dfe7dfa2a0b9) still has \
-libexpat1 2.9.0-1~deb13u1 on amd64 and arm64, linked by Playwright's \
-chromium-1255 `chrome-headless-shell`. Nothing above changed; the next look \
-is with the other base-image entries at the end of the year.
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: open in every suite, sid included (Debian bug 1155562). The upstream \
+fix, libexpat/libexpat#1537, is merged and in no release: the latest is \
+2.11.0. cookieradar parses no XML. Chromium links this library and imports \
+its parser, so what it hands over was recorded: nothing. In real scans of \
+pages with XML in every form the test site could give it, no process of the \
+browser made a single call to the parser. Chromium reads a page's XML with a \
+parser of its own. The other files that import it are fontconfig's and Mesa's \
+libraries, which made no call either. Accepted on that ground. Trivy reports \
+it too (below).
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-141595"
 where = "expat 2.9.0-1~deb13u1 (libexpat1), Chromium dependency"
 why = """
-libexpat through 2.11.0: storeAtts() scans an element's valueless default \
-attribute declarations at every start tag, so an internal DTD declaring many \
-#IMPLIED attributes for one element, followed by many start tags, costs \
-quadratic CPU (availability only). Unfixed in every Debian suite, sid \
-included (bug 1156125); the upstream fix, libexpat/libexpat#1535, was merged \
-on 2026-12-02 and is in no release (the latest is 2.11.0), read on \
-2026-12-05. At worst it is CPU spent in one scan's browser, which the scan's \
-own timeouts end.
+libexpat through 2.11.0: many attributes declared without a value for one \
+element, then many start tags, cost quadratic CPU in storeAtts().
 
-No `source`: Docker Scout reported it on 2026-12-05 (alert #365), Trivy not \
-yet, and Trivy reports the expat findings too, a few days later; the entry \
-covers both, and reads as unused if neither reports it.
-
-Measured in maksimtech/cookieradar:latest (sha256:90d9903e2755) on \
-2026-12-05: libexpat1 2.9.0-1~deb13u1, linked directly by Playwright's \
-chromium-1254 `chrome` and by the `chrome-headless-shell` a headless scan \
-runs. cookieradar parses no XML; what Chromium hands to libexpat is not \
-traced, as for CVE-2026-137992 above, so this entry rests on the flaw rather \
-than on the reach. The short date is for the upstream release.
-
-Read again on 2026-12-11, at the review: still no release carries \
-libexpat/libexpat#1535 (the latest is 2.11.0, 2026-11-23), Debian bug \
-1156125 has no fixed version, and the tracker lists trixie as vulnerable. \
-The image rebuilt from v2026.49 that day (sha256:dfe7dfa2a0b9) still has \
-libexpat1 2.9.0-1~deb13u1 on amd64 and arm64, linked by Playwright's \
-chromium-1255 `chrome-headless-shell`. Nothing above changed; the next look \
-is with the other base-image entries at the end of the year.
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: open in every suite, sid included (Debian bug 1156125). The upstream \
+fix, libexpat/libexpat#1535, is merged and in no release: the latest is \
+2.11.0. cookieradar parses no XML. Chromium links this library and imports \
+its parser, so what it hands over was recorded: nothing. In real scans of \
+pages with XML in every form the test site could give it, no process of the \
+browser made a single call to the parser. Chromium reads a page's XML with a \
+parser of its own. The other files that import it are fontconfig's and Mesa's \
+libraries, which made no call either. Accepted on that ground. No `source`: \
+the entry covers both scanners.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-141596"
 where = "expat 2.9.0-1~deb13u1 (libexpat1), Chromium dependency"
 why = """
 libexpat through 2.11.0: a NULL pointer dereference in doContent() when a \
-handler suspends the parser inside a CDATA section within an internal \
-general entity, so it takes a caller that suspends parsing (XML_StopParser \
-with resumable set) as well as a crafted document; the result is a crash. \
-Unfixed in every Debian suite, sid included (bug 1156126); the upstream fix, \
-libexpat/libexpat#1545 (issue #1419), was merged on 2026-12-02 and is in no \
-release (the latest is 2.11.0), read on 2026-12-05. Chromium imports \
-XML_StopParser, so a suspending caller is not ruled out; at worst the \
-browser of one scan crashes and the scan fails.
+handler suspends the parser inside a CDATA section of an internal entity.
 
-No `source`: Docker Scout reported it on 2026-12-05 (alert #364), Trivy not \
-yet, and Trivy reports the expat findings too, a few days later; the entry \
-covers both, and reads as unused if neither reports it.
-
-Measured in maksimtech/cookieradar:latest (sha256:90d9903e2755) on \
-2026-12-05: libexpat1 2.9.0-1~deb13u1, linked directly by Playwright's \
-chromium-1254 `chrome` and by the `chrome-headless-shell` a headless scan \
-runs. cookieradar parses no XML; what Chromium hands to libexpat is not \
-traced, as for CVE-2026-137992 above, so this entry rests on the flaw rather \
-than on the reach. The short date is for the upstream release.
-
-Read again on 2026-12-11, at the review: still no release carries \
-libexpat/libexpat#1545 (the latest is 2.11.0, 2026-11-23), Debian bug \
-1156126 has no fixed version, and the tracker lists trixie as vulnerable. \
-The image rebuilt from v2026.49 that day (sha256:dfe7dfa2a0b9) still has \
-libexpat1 2.9.0-1~deb13u1 on amd64 and arm64, linked by Playwright's \
-chromium-1255 `chrome-headless-shell`. Nothing above changed; the next look \
-is with the other base-image entries at the end of the year.
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: open in every suite, sid included (Debian bug 1156126). The upstream \
+fix, libexpat/libexpat#1545, is merged and in no release: the latest is \
+2.11.0. cookieradar parses no XML. Chromium links this library and imports \
+its parser, so what it hands over was recorded: nothing. In real scans of \
+pages with XML in every form the test site could give it, no process of the \
+browser made a single call to the parser. Chromium reads a page's XML with a \
+parser of its own. The other files that import it are fontconfig's and Mesa's \
+libraries, which made no call either. Accepted on that ground. No `source`: \
+the entry covers both scanners.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-117610"
 source = "Docker Scout"
-where = "expat 2.9.0-1~deb13u1, Chromium dependency"
+where = "expat 2.9.0-1~deb13u1 (libexpat1), Chromium dependency"
 why = """
 libexpat through 2.9.0: a NULL pointer dereference in \
-externalEntityInitProcessor2() on an empty first chunk, which needs control \
-over how the input is split into parse calls (OSV). Debian: fixed in sid and \
-forky (2.10.0-1), open in trixie with no no-dsa, so a stable update is the \
-thing to ask for, on Debian bug 1152343 (`patchradar debian`, 2026-11-09). The flaw recorded under Trivy in \
-the Chromium block, reported by the other scanner; the measurement is there.
+externalEntityInitProcessor2() when the first chunk of an external entity is \
+empty.
 
-Reviewed 2026-11-17: expat 2.9.0 in trixie is still affected and untriaged on \
-the Debian tracker; fixed only in sid (2.10.0-1).
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: open in trixie, fixed in sid and forky at 2.10.0-1 (Debian bug \
+1152343). cookieradar parses no XML. Chromium links this library and imports \
+its parser, so what it hands over was recorded: nothing. In real scans of \
+pages with XML in every form the test site could give it, no process of the \
+browser made a single call to the parser. Chromium reads a page's XML with a \
+parser of its own. The other files that import it are fontconfig's and Mesa's \
+libraries, which made no call either. Accepted on that ground. Trivy reports \
+it too (below).
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 # Reviewed 2026-11-17: CVE-2026-113679 (harfbuzz) was removed: Debian marks
 # trixie not-affected, as the wasm backend is not built, and Docker Scout
@@ -259,15 +238,14 @@ review_by = "2026-12-31"
 # shell` does not link cups at all. cookieradar calls
 # `p.chromium.launch(headless=headless)` with no channel, and headless — the
 # default, and the only mode that runs in the image, which has no display — is
-# the headless shell: launched inside the image, the process is
-# chrome-headless-shell and its /proc maps hold none of libgnutls, libkrb5,
-# libgssapi or libcups. Both binaries carry the string `libgssapi_krb5` once:
-# Chromium's HTTP Negotiate code dlopen()s it only when a server answers 401
-# with `WWW-Authenticate: Negotiate`, and cookieradar authenticates to nothing.
+# the headless shell, which loads neither libgnutls nor libcups. It loads
+# libgssapi_krb5 and libkrb5 when a server answers 401 with `WWW-Authenticate:
+# Negotiate`: any audited site can do that (measured on 2026-12-28). So a krb5
+# entry says which part of krb5 its flaw is in, never that krb5 is not loaded.
 #
 # TLS in this image does not go through gnutls. httpx reaches Python's `_ssl`,
 # which `ldd` shows on libssl.so.3 (OpenSSL 3.5.7); Chromium carries BoringSSL
-# statically and exports no gnutls_ symbol. Kerberos is used by nothing.
+# statically and exports no gnutls_ symbol.
 #
 # Debian, read with `patchradar debian` on 2026-10-09: all five open in trixie,
 # urgency not yet assigned, no fixed version in any suite, no no-dsa and no
@@ -302,47 +280,36 @@ review_by = "2026-12-31"
 [[exception]]
 id = "CVE-2026-107778"
 source = "Docker Scout"
-where = "krb5 / libkrb5-3, libgssapi-krb5-2, libkrb5support0 1.21.3-5+deb13u1, Chromium dependency via libcups2t64"
+where = "krb5 / libkrb5-3, libgssapi-krb5-2, libkrb5support0 1.21.3-5+deb13u2, Chromium dependency via libcups2t64"
 why = """
-MIT krb5 through 1.22.2: a NULL pointer dereference in make_cred_list() in \
-rd_cred.c lets an authenticated Kerberos client crash a GSS-API *acceptor* by \
+MIT krb5 through 1.22.2: a NULL pointer dereference in make_cred_list(), in \
+rd_cred.c, lets an authenticated Kerberos client crash a service by \
 forwarding credentials with more tickets than ticket_info entries through \
-gss_accept_sec_context() (NVD; fixed upstream in krb5 PR 1511, master). \
-`patchradar debian` on 2026-10-09: open in trixie at 1.21.3-5+deb13u1, no fix \
-in any suite, no no-dsa, no Debian bug. On 2026-10-10 the picture changed: \
-Debian bug 1150461 (filed by the security team on 2026-10-09, together with \
-CVE-2026-107708), trixie marked no-dsa "Minor issue", and the fix is on the \
-upstream krb5-1.22 branch as commit 62196e2b (not yet in a release — 1.22.2 \
-is the latest). Nothing to ask for: the request already exists and has a \
-patch attached. In this image libgssapi-krb5-2 is \
-required only by libcups2t64 and loaded only by Playwright's full `chrome`, not \
-by the chrome-headless-shell cookieradar runs; Chromium would dlopen() it for \
-HTTP Negotiate only on a 401 with `WWW-Authenticate: Negotiate`, as an \
-initiator and never as the acceptor the flaw is in. cookieradar authenticates \
-to nothing and no service in the image accepts Kerberos. Measured in \
-maksimtech/cookieradar:latest (2026.43) on 2026-10-09.
+gss_accept_sec_context().
 
-Since 2026-10-11T17:07:25Z Docker Scout has stopped reporting it, which is why \
-the gate lists this entry as settled. It is kept, and the reason is not how long \
-the silence has lasted: `patchradar debian CVE-2026-107778` on 2026-10-15 still \
-reports krb5 no-dsa in trixie at 1.21.3-5+deb13u1, no fix in any suite, Debian \
-bug 1150461. The package named in `where` is still unfixed in trixie and only \
-the reporting changed. Deleting a flaw that is demonstrably present because a \
-scanner fell silent is the one direction this file must not drift in.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 1.22.3-1 \
+(Debian bug 1150461). A site can make Chromium load these libraries: a 401 \
+with `WWW-Authenticate: Negotiate` is enough. What decides is which part the \
+flaw is in. This one is in the part that accepts logins: in the 1.21.3 \
+source, make_cred_list() is called only by krb5_rd_cred(), and that only by \
+accept_sec_context.c. Chromium names nine GSS functions, \
+gss_init_sec_context() among them; it names neither gss_accept_sec_context() \
+nor krb5_rd_cred(), and no other program in the image does. Accepted on that \
+ground.
 
-Reviewed 2026-11-17: no-dsa for trixie and unfixed in sid (Debian bug \
-1150461). Docker Scout has not reported it since 2026-10-11, but the package \
-in the image is unchanged, so the entry stays in case it comes back.
+Docker Scout does not report it at the moment, so the gate lists the entry as \
+settled. It is kept: krb5 1.21.3-5+deb13u2 is still in the image, and Debian \
+still lists it for trixie.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Debian 13 (trixie) packages of the base image, shared with the other four
 # Radar. Two different cases, which every scanner prints identically:
 #
-#   perl         open in bookworm, trixie, sid and forky alike, nothing
-#                scheduled anywhere. Waiting is not a plan; the Debian bug is
-#                where evidence goes.
+#   perl         open in trixie, fixed in sid (read on 2026-12-28). What holds
+#                each entry is that its module is not in the image.
 #   attr, acl    already fixed in unstable, filed no-dsa for trixie *because the
 #                fix comes in a point release*. That waiting ends at a dated
 #                event: rebuild after it.
@@ -365,48 +332,42 @@ id = "CVE-2026-82560"
 source = "Docker Scout"
 where = "perl-base, python slim-trixie base image"
 why = """
-Open in all four suites, including sid — Debian bug 1148455, nothing scheduled. \
-Scout names the *source* package `perl`, which in Debian produces both the \
-removable `perl` and `perl-base`, which is Essential and which dpkg itself \
-depends on. Measured inside the built patchradar image on 2026-09-29, only \
-`perl-base` is installed; this image is built on the same base, so the finding \
-is ours to record and not ours to close.
+Pod::Text before 6.1.1 exhausts CPU and memory formatting a crafted POD \
+document whose =over nesting eats the output width. Docker Scout reports it \
+against the *source* package `perl`.
 
-Docker Scout stopped reporting it at 2026-09-29T15:29:03Z, so the gate lists this \
-entry as settled. It is kept anyway, and the distinction is the whole point: \
-CVE-2026-84782 left this file on 2026-10-02 because the thing it described left \
-the image. This one went quiet on its own. `patchradar debian CVE-2026-82560` on \
-2026-10-02 still reports perl no-dsa in trixie at 5.40.1-6+deb13u1, no fix in any \
-suite, Debian bug 1148455 — perl-base is still installed and still unfixed, and \
-only the reporting changed. Scout has already changed its mind about this exact id \
-once, which is why the gate reads closed alerts at all. Deleting a flaw that is \
-demonstrably present because a scanner fell silent is the one direction this file \
-must not drift in.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid at 5.44.0-4 (Debian \
+bug 1148455). The module is not in the image: it ships in \
+`perl-modules-5.40`, which is not installed. `perl-base`, Essential and the \
+only Perl package here, does not carry it, and the file is nowhere in the \
+file system, on amd64 or arm64. cookieradar runs no Perl. Accepted on that \
+ground: the code the CVE is about cannot run here.
+
+Docker Scout does not report it at the moment, so the gate lists the entry as \
+settled. It is kept: perl-base 5.40.1-6+deb13u1 is still in the image, and \
+Debian still lists it for trixie.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-148636"
 source = "Docker Scout"
 where = "perl-base 5.40.1-6+deb13u1, python slim-trixie base image"
 why = """
-CPAN::Meta::YAML before 0.021 takes quadratic time to load a value with a long \
-run of whitespace (availability only). Docker Scout reported it on 2026-12-10 \
-against the *source* package `perl` 5.40.1-6+deb13u1. Debian lists trixie as \
-vulnerable and marks it no-dsa, "Minor issue" (security tracker, read on \
-2026-12-11): no trixie update is planned.
+CPAN::Meta::YAML before 0.021 takes quadratic time to load a value with a \
+long run of whitespace (availability only). Docker Scout reports it against \
+the *source* package `perl`.
 
-The vulnerable module is not in the image. CPAN/Meta/YAML.pm ships in \
-`perl-modules-5.40` and `libcpan-meta-yaml-perl` (Debian's file lists for \
-trixie); `perl-base`, Essential and the only Perl package here, has no CPAN \
-module at all. Measured in maksimtech/cookieradar:latest (sha256:dfe7dfa2a0b9, \
-rebuilt from v2026.49 on 2026-12-11) on amd64 and arm64: `dpkg-query` finds \
-neither package, and no CPAN/Meta/YAML.pm exists anywhere in the file system. \
-cookieradar runs no Perl. Accepted on that ground, not on waiting for Debian: \
-the code the CVE is about cannot run here. Reviewed with the other base-image \
-entries at the end of the year.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: open in trixie, fixed in sid at 5.44.0-4 (Debian bug 1157032). The \
+module is not in the image: it ships in `perl-modules-5.40` and \
+`libcpan-meta-yaml-perl`, and neither is installed. `perl-base`, Essential \
+and the only Perl package here, does not carry it, and the file is nowhere in \
+the file system, on amd64 or arm64. cookieradar runs no Perl. Accepted on \
+that ground: the code the CVE is about cannot run here.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-151128"
@@ -415,22 +376,18 @@ where = "perl-base 5.40.1-6+deb13u1, python slim-trixie base image"
 why = """
 Module::Load before 0.40 builds a Perl statement from the names passed to \
 load_remote and autoload_remote and runs it with a string eval, so a chosen \
-name runs as code. Docker Scout reported it on 2026-12-17 (alert #394) \
-against the *source* package `perl` 5.40.1-6+deb13u1. Debian lists trixie as \
-vulnerable with no fix in any suite, forky and sid included (security tracker, \
-read on 2026-12-17; Debian bug 1157740).
+name runs as code. Docker Scout reports it against the *source* package \
+`perl`.
 
-The vulnerable module is not in the image. Module/Load.pm ships in \
-`perl-modules-5.40` (Debian's file list for trixie); `perl-base`, Essential \
-and the only Perl package here, does not carry it. Measured in \
-maksimtech/cookieradar:latest (sha256:9a3325fa6481, rebuilt from v2026.49 on 2026-12-17) on amd64 \
-and arm64: `dpkg-query` does not find `perl-modules-5.40`, and no \
-Module/Load.pm exists anywhere in the file system. cookieradar runs no Perl. \
-Accepted on that ground, not on waiting for Debian: the code the CVE is about \
-cannot run here. Reviewed with the other base-image entries at the end of the \
-year.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: open in trixie, fixed in sid at 5.44.0-4 (Debian bug 1157740). The \
+module is not in the image: it ships in `perl-modules-5.40`, which is not \
+installed. `perl-base`, Essential and the only Perl package here, does not \
+carry it, and the file is nowhere in the file system, on amd64 or arm64. \
+cookieradar runs no Perl. Accepted on that ground: the code the CVE is about \
+cannot run here.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-151129"
@@ -439,42 +396,39 @@ where = "perl-base 5.40.1-6+deb13u1, python slim-trixie base image"
 why = """
 Module::Load from 0.22 before 0.40 turns a module name with repeated leading \
 separators into an absolute path and loads that file outside @INC (an \
-incomplete fix of CVE-2011-10043). Docker Scout reported it on 2026-12-17 \
-(alert #393) against the *source* package `perl` 5.40.1-6+deb13u1. \
-Debian lists trixie as vulnerable with no fix in any suite (security tracker, \
-read on 2026-12-17).
+incomplete fix of CVE-2011-10043). Docker Scout reports it against the \
+*source* package `perl`.
 
-The same module as CVE-2026-151128 above, and the same ground: Module/Load.pm \
-ships in `perl-modules-5.40`, which is not installed in maksimtech/cookieradar:latest \
-(sha256:9a3325fa6481) on either architecture, and no Module/Load.pm exists in the file \
-system. cookieradar runs no Perl. Reviewed with the other base-image entries at the \
-end of the year.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: open in trixie, fixed in sid at 5.44.0-4 (Debian bug 1157740). The \
+module is not in the image: it ships in `perl-modules-5.40`, which is not \
+installed. `perl-base`, Essential and the only Perl package here, does not \
+carry it, and the file is nowhere in the file system, on amd64 or arm64. \
+cookieradar runs no Perl. Accepted on that ground: the code the CVE is about \
+cannot run here.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-91094"
 source = "Trivy"
 where = "dpkg 1.22.22, python slim-trixie base image"
 why = """
-A directory traversal when unpacking a 3.0 (quilt) source package: a \
-packaging tarball with attacker-controlled symlinks in the quilt database \
-(.pc), together with patches that fail to apply, lets the backup-restore code \
-change or remove the files the symlinks point to. Trivy reported it on \
-2026-12-17 (alert #383) against the binary package `dpkg` 1.22.22. \
-Debian marks it no-dsa for trixie, "Minor issue" (security tracker, read on \
-2026-12-17): no trixie update is planned.
+A directory traversal when unpacking a 3.0 (quilt) source package: \
+attacker-controlled symlinks in the quilt database (.pc), together with \
+patches that fail to apply, let the backup-restore code change or remove the \
+files the symlinks point to. Trivy reports it against the binary package \
+`dpkg`.
 
-The code that unpacks source packages is not in the image. It is \
-`dpkg-source`, in `dpkg-dev`, with Dpkg/Source/Quilt.pm in `libdpkg-perl` \
-(Debian's file lists for trixie); the `dpkg` package here installs and removes \
-binary packages and never unpacks a source one. Measured in \
-maksimtech/cookieradar:latest (sha256:9a3325fa6481) on amd64 and arm64: neither `dpkg-dev` nor \
-`libdpkg-perl` is installed, and no dpkg-source or Dpkg/Source/Quilt.pm exists \
-in the file system. Accepted on that ground, not on waiting for Debian. \
-Reviewed with the other base-image entries at the end of the year.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 1.23.12. \
+The code that unpacks source packages is not in the image: it is \
+`dpkg-source`, in `dpkg-dev`, with Dpkg/Source/Quilt.pm in `libdpkg-perl`. \
+Neither package is installed, and neither file is in the file system, on \
+amd64 or arm64. The `dpkg` here installs and removes binary packages and \
+never unpacks a source one. Accepted on that ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-119586"
@@ -482,21 +436,17 @@ source = "Trivy"
 where = "sqlite3 3.46.1-7+deb13u2 (libsqlite3-0), python slim-trixie base image"
 why = """
 The SQLite command-line shell's .recover command copies dot-commands planted \
-in a crafted database's schema into its output verbatim, so piping that output \
-back into the shell runs them, `.shell` and `.system` included. Trivy reported \
-it on 2026-12-17 (alert #388) against `libsqlite3-0` 3.46.1-7+deb13u2. \
-Debian marks it no-dsa for trixie, "Minor issue" (security tracker, read on \
-2026-12-17): no trixie update is planned.
+in a crafted database's schema into its output verbatim, so piping that \
+output back into the shell runs them, `.shell` and `.system` included.
 
-The flaw is in the shell, not in the library. The shell is /usr/bin/sqlite3, \
-in the `sqlite3` package (Debian's file list for trixie); the image has only \
-`libsqlite3-0`, a dependency of util-linux (liblastlog2-2) and of Python's own \
-sqlite3 module. Measured in maksimtech/cookieradar:latest (sha256:9a3325fa6481) on amd64 and \
-arm64: `sqlite3` is not installed and no sqlite3 executable exists in the file \
-system. Accepted on that ground, not on waiting for Debian. Reviewed with the \
-other base-image entries at the end of the year.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 3.55.0-1 \
+(Debian bug 1152878). The flaw is in the shell, not in the library: the shell \
+is /usr/bin/sqlite3, in the `sqlite3` package, which is not installed, and no \
+such file is in the file system, on amd64 or arm64. Dot-commands are not SQL: \
+no program that uses the library can run one. Accepted on that ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-137717"
@@ -504,23 +454,17 @@ source = "Docker Scout"
 where = "krb5 1.21.3-5+deb13u2 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), Chromium dependency"
 why = """
 MIT krb5 before 1.22.4: an unauthenticated AS-REQ with many padata elements \
-exhausts the stack of the KDC and crashes it. Docker Scout reported it on \
-2026-12-17 (alert #390) against `krb5` 1.21.3-5+deb13u2. Debian \
-fixed it in sid (1.22.1-2) and lists trixie, trixie-security included, as \
-vulnerable with no update yet (security tracker, read on 2026-12-17). \
-Trivy reports it too (below).
+exhausts the stack of the KDC and crashes it.
 
-The flaw is in the KDC, and there is no KDC here. The krb5 packages in the \
-image are the client libraries, pulled in by libcups2t64, a dependency of \
-Chromium (`playwright install-deps chromium`). The KDC is `krb5kdc`, in \
-`krb5-kdc`. Measured in maksimtech/cookieradar:latest (sha256:9a3325fa6481, rebuilt from v2026.49 \
-on 2026-12-17) on amd64 and arm64: `krb5-kdc`, `krb5-admin-server` and \
-`krb5-user` are not installed, no krb5kdc or kadmind exists in the file system, \
-and there is no /etc/krb5.conf. Accepted on that ground: the code the CVE is \
-about cannot run here. The review date is when to look for Debian's trixie \
-update, which the rebuilt image would then carry.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: open in every suite, sid included, with no fix yet (Debian bug \
+1157658). A site can make Chromium load these libraries: a 401 with \
+`WWW-Authenticate: Negotiate` is enough. What decides is which part the flaw \
+is in. The flaw is in the KDC, and there is no KDC here: no krb5kdc, kadmind \
+or libkdb5 is in the file system, on amd64 or arm64, and `krb5-kdc` is not \
+installed. Accepted on that ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-137717"
@@ -528,42 +472,38 @@ source = "Trivy"
 where = "krb5 1.21.3-5+deb13u2 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), Chromium dependency"
 why = """
 MIT krb5 before 1.22.4: an unauthenticated AS-REQ with many padata elements \
-exhausts the stack of the KDC and crashes it. Trivy reported it on 2026-12-17 \
-against each of the four client libraries (alerts #384, #385, #386, #387). Debian fixed \
-it in sid (1.22.1-2) and lists trixie as vulnerable with no update yet \
-(security tracker, read on 2026-12-17). \
-The flaw recorded above under Docker Scout, reported by the other scanner.
+exhausts the stack of the KDC and crashes it.
 
-The flaw is in the KDC, and there is no KDC here: the krb5 packages are the \
-client libraries Chromium needs, `krb5-kdc` is not installed and no krb5kdc \
-exists in maksimtech/cookieradar:latest (sha256:9a3325fa6481) on either architecture. The \
-review date is when to look for Debian's trixie update.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: open in every suite, sid included, with no fix yet (Debian bug \
+1157658). A site can make Chromium load these libraries: a 401 with \
+`WWW-Authenticate: Negotiate` is enough. What decides is which part the flaw \
+is in. The flaw is in the KDC, and there is no KDC here: no krb5kdc, kadmind \
+or libkdb5 is in the file system, on amd64 or arm64, and `krb5-kdc` is not \
+installed. Accepted on that ground. Docker Scout reports it too (above).
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-144713"
-source = "Docker Scout"
 where = "krb5 1.21.3-5+deb13u2 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), Chromium dependency"
 why = """
 MIT krb5 before 1.22.4: a realm connected to the local one can issue tickets \
 whose clients wrongly match rule-based `auth_to_local` directives meant for \
-principals of other realms. Docker Scout reported it on 2026-12-17 (alert \
-#389) against `krb5` 1.21.3-5+deb13u2. Debian lists every suite as \
-vulnerable, sid included (security tracker, read on 2026-12-17; Debian bug \
-1157658).
+principals of other realms.
 
-`auth_to_local` maps the principal of an incoming Kerberos login to a local \
-account, on a service that accepts Kerberos authentication, and its rules live \
-in krb5.conf. Nothing in the image accepts Kerberos logins, and there is no \
-krb5.conf: measured in maksimtech/cookieradar:latest (sha256:9a3325fa6481) on amd64 and arm64, \
-/etc/krb5.conf and /etc/krb5.conf.d do not exist, KRB5_CONFIG is not set, and \
-no krb5.conf exists anywhere in the file system. Chromium uses the client \
-libraries only to start a Negotiate login, never to accept one. Accepted on \
-that ground. Reviewed with the other base-image entries at the end of the \
-year.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: open in every suite, sid included, with no fix yet (Debian bug \
+1157658). A site can make Chromium load these libraries: a 401 with \
+`WWW-Authenticate: Negotiate` is enough. What decides is which part the flaw \
+is in. `auth_to_local` maps the principal of an incoming login to a local \
+account, on a service that accepts Kerberos: it is read by \
+krb5_aname_to_localname() and krb5_kuserok(), and no program in the image \
+names either. The rules live in krb5.conf, and no krb5.conf and no keytab is \
+in the file system, on amd64 or arm64. Accepted on that ground. No `source`: \
+both scanners report it.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-144714"
@@ -571,17 +511,34 @@ source = "Docker Scout"
 where = "krb5 1.21.3-5+deb13u2 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), Chromium dependency"
 why = """
 MIT krb5 before 1.22.4: an authenticated request makes the KDC use quadratic \
-memory while it looks for an alternate cross-realm TGS principal. Docker Scout \
-reported it on 2026-12-17 (alert #391) against `krb5` \
-1.21.3-5+deb13u2. Debian lists every suite as vulnerable, sid included \
-(security tracker, read on 2026-12-17; Debian bug 1157658).
+memory while it looks for an alternate cross-realm TGS principal.
 
-The flaw is in the KDC, and there is no KDC here, on the same measurement as \
-CVE-2026-137717 above: in maksimtech/cookieradar:latest (sha256:9a3325fa6481) on amd64 and \
-arm64, `krb5-kdc` is not installed and no krb5kdc exists. Accepted on that \
-ground. Reviewed with the other base-image entries at the end of the year.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: open in every suite, sid included, with no fix yet (Debian bug \
+1157658). A site can make Chromium load these libraries: a 401 with \
+`WWW-Authenticate: Negotiate` is enough. What decides is which part the flaw \
+is in. The flaw is in the KDC, and there is no KDC here: no krb5kdc, kadmind \
+or libkdb5 is in the file system, on amd64 or arm64, and `krb5-kdc` is not \
+installed. Accepted on that ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
+
+[[exception]]
+id = "CVE-2026-144715"
+where = "krb5 1.21.3-5+deb13u2 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), Chromium dependency"
+why = """
+MIT krb5 before 1.22.4: a database entry with an oversized long-term key can \
+corrupt the memory of the KDC or of kadmind.
+
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: open in every suite, sid included, with no fix yet (Debian bug \
+1157658). A site can make Chromium load these libraries: a 401 with \
+`WWW-Authenticate: Negotiate` is enough. What decides is which part the flaw \
+is in. The flaw is in the code that reads the KDC's database, and there is no \
+KDC here: no krb5kdc, kadmind or libkdb5 is in the file system, on amd64 or \
+arm64. Accepted on that ground. No `source`: both scanners report it.
+"""
+review_by = "2027-01-31"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # CodeQL `py/incomplete-url-substring-sanitization`, eight alerts across two test
@@ -593,9 +550,9 @@ review_by = "2026-12-31"
 # the left side is a domain expected to be there.
 #
 # This repository is the one where the rule would be worth taking seriously, and
-# so the code was checked and not assumed: scanner.py:237 matches a host against
-# a tracker domain as `host == domain or host.endswith("." + domain)`, and
-# scanner.py:88 compares two hosts the same way. `notfacebook.com` therefore does
+# so the code was checked and not assumed: tracker_domain(), in scanner.py, matches
+# a host against a tracker domain as `host == domain or host.endswith("." +
+# domain)`, and the comparison of two hosts there works the same way. `notfacebook.com` therefore does
 # not count as `facebook.com`, and `facebook.com.evil.net` does not either. Had
 # the production match been a substring test, these alerts would have been a fix
 # and not an entry — an audit tool that mislabels a domain is worse than one that
@@ -609,28 +566,34 @@ review_by = "2026-12-31"
 id = "py/incomplete-url-substring-sanitization"
 source = "CodeQL"
 path = "tests/test_cli.py"
-where = "test_cli.py:54, 55, 80, 444, 637 — assertions on CLI output"
+where = "five assertions on CLI output"
 why = """
-Five assertions that a domain does, or does not, appear in the violation section \
-of what the CLI printed — including the negative one, `assert \
-"a.doubleclick.net" not in ...`, which is the test proving a non-tracker is not \
-reported. The subject is output generated in the same test.
+Five assertions, in four tests, that a string is in what the CLI printed: a \
+tracker's host (b.hotjar.com, c.facebook.com twice, doubleclick.net) and the \
+domain of a cookie (.example.com). The subject is output generated in the \
+same test.
+
+Reviewed on 2026-12-28: the five alerts and the lines they point at, read one \
+by one on main.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "py/incomplete-url-substring-sanitization"
 source = "CodeQL"
 path = "tests/test_scanner.py"
-where = "test_scanner.py:132, 135, 138 — membership in TRACKER_DOMAINS"
+where = "three membership tests on TRACKER_DOMAINS"
 why = """
-Three assertions that a well-known tracker is in the built-in domain list: \
-`assert "facebook.com" in TRACKER_DOMAINS`. TRACKER_DOMAINS is a collection, so \
-this is a membership test and not a substring test at all — the rule cannot tell \
-the two apart. The real matching against that list is scanner.py:237, which is \
-suffix-based.
+Three assertions that a well-known tracker is in the built-in list, like \
+`assert "facebook.com" in TRACKER_DOMAINS`. TRACKER_DOMAINS is a list, so \
+this is a membership test and not a substring test at all: the rule cannot \
+tell the two apart. The real matching against that list is tracker_domain() \
+in scanner.py, which compares whole names or a suffix after a dot.
+
+Reviewed on 2026-12-28: the three alerts and the lines they point at, read \
+one by one on main.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Arrived on 2026-09-30, after 2026.41 was prepared: two advisories published
@@ -648,11 +611,8 @@ review_by = "2026-12-31"
 # (SNYK-DEBIAN13-GCC14-20335537, -20386241); Snyk was retired that day, and what
 # those entries said lives on in the Docker Scout entries below.
 #
-# Positions read with `patchradar debian` rather than from the scanners' one line:
-# CVE-2026-102010 and CVE-2026-95619 are both open in trixie for gcc-12 (12.4.0-5)
-# and gcc-14 (14.2.0-19), with no fixed version in any suite and no Debian bug
-# recorded. Nothing to wait for and nothing to ask for; evidence goes on the
-# tracker page.
+# On 2026-12-29 Debian lists both as no-dsa for trixie, "Minor issue", with the fix
+# in sid and forky (14.4.0-3).
 #
 # What the scanners name is the *source* package gcc-14, and Debian's gcc source produces
 # both the compiler and libstdc++6. A flaw in cc1 needs something to compile and
@@ -666,55 +626,53 @@ id = "CVE-2026-102010"
 source = "Docker Scout"
 where = "gcc-14 / libstdc++6 14.2.0-19, python slim-trixie base image"
 why = """
-Open in trixie for gcc-12 (12.4.0-5) and gcc-14 (14.2.0-19), no fixed version in \
-any suite, no Debian bug — `patchradar debian CVE-2026-102010`. Evidence goes on \
-https://security-tracker.debian.org/tracker/CVE-2026-102010.
+libstdc++: erase_if() on a binary heap priority queue leaves a pointer to \
+freed memory.
 
-Nor is it removable. The scanners name the source package `gcc-14`, and what is \
-actually installed is `libstdc++6`, the C++ runtime that a long list of packages \
-in the base image link against. Removing it is not an option the way the full \
-`perl` would have been. Recorded under Snyk's id SNYK-DEBIAN13-GCC14-20335537 \
-too, until Snyk was retired on 2026-11-02.
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 14.4.0-3 \
+(Debian bug 1150196). The queue is one of the policy-based containers \
+(`__gnu_pbds`), templates that a program compiles into itself from the \
+headers. libstdc++.so.6 holds none of that code, and no file under /usr or \
+/home names it, though a copy inlined in a program would not show by name. \
+cookieradar is Python and has no C++ code of its own. Accepted on that \
+ground.
 
-Since 2026-10-07T20:10:11Z Docker Scout has stopped reporting it, which is why \
-the gate lists this entry as settled. It is kept, and the reason is not how long \
-the silence has lasted: `patchradar debian CVE-2026-102010` on 2026-10-15 still \
-reports gcc-14 no-dsa in trixie at 14.2.0-19, with the fix only in sid \
-(14.4.0-3). The package named in `where` is still unfixed in trixie and only the \
-reporting changed. Deleting a flaw that is demonstrably present because a \
-scanner fell silent is the one direction this file must not drift in.
+Docker Scout does not report it at the moment, so the gate lists the entry as \
+settled. It is kept: libstdc++6 14.2.0-19 is still in the image, and Debian \
+still lists it for trixie.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-95619"
 source = "Docker Scout"
 where = "gcc-14 / libstdc++6 14.2.0-19, python slim-trixie base image"
 why = """
-An integer overflow in gcc-14, published on 2026-10-02. Read with \
-`patchradar debian CVE-2026-95619`: open in trixie for gcc-12 (12.4.0-5) and \
-gcc-14 (14.2.0-19), no fixed version in any suite, no Debian bug recorded. \
-Evidence goes on https://security-tracker.debian.org/tracker/CVE-2026-95619. \
-Recorded under Snyk's id SNYK-DEBIAN13-GCC14-20386241 too, until Snyk was \
-retired on 2026-11-02.
+libstdc++: the aligned form of operator new overflows an integer on a huge \
+size, and returns a block that is too small.
 
-Since 2026-10-08T06:25:36Z Docker Scout has stopped reporting it, which is why \
-the gate lists this entry as settled. It is kept, and the reason is not how long \
-the silence has lasted: `patchradar debian CVE-2026-95619` on 2026-10-15 still \
-reports gcc-14 no-dsa in trixie at 14.2.0-19, with the fix only in sid \
-(14.4.0-3). The package named in `where` is still unfixed in trixie and only the \
-reporting changed. Deleting a flaw that is demonstrably present because a \
-scanner fell silent is the one direction this file must not drift in.
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 14.4.0-3, \
+with no Debian bug. Two files in the image import that operator: libLLVM, \
+which no scan loads, and the Node in Playwright's driver. In a real scan Node \
+calls it once, for 256 bytes, and it did the same on a page of 3 MB: the size \
+does not come from the site. The overflow needs a size close to the whole \
+address space. Accepted on that ground.
+
+Docker Scout does not report it at the moment, so the gate lists the entry as \
+settled. It is kept: libstdc++6 14.2.0-19 is still in the image, and Debian \
+still lists it for trixie.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Chromium's and the virtual display's dependencies as Trivy's image scan reports
 # them, from its first run on 2026-11-02, the day Snyk was retired. The libxml2
 # and cups reasons are the ones recorded above since 2026-09-29; the rest are
-# new, read with `patchradar debian` and measured in the published image. The
+# new, read with `patchradar debian` and measured in the image of that day. The
 # maintainer decided on 2026-11-02 that they are recorded rather than the image
-# reduced. fix-elsewhere ones keep the short date, no-dsa ones the year's end.
+# reduced. Since the review of 2026-12-28 and 29 they share one date.
 # ─────────────────────────────────────────────────────────────────────────────
 
 [[exception]]
@@ -722,196 +680,176 @@ id = "CVE-2026-74860"
 source = "Trivy"
 where = "libxml2 2.12.7+dfsg+really2.9.14-2.1+deb13u3, Chromium dependency"
 why = """
-Fixed in sid and forky (2.15.3+dfsg-1), open in trixie, no no-dsa — so a \
-stable update is the thing to ask for. The one libxml2 CVE of the seven with \
-no Debian bug of its own; the others sit on bug 1146744.
+libxml2: a double free in the callback for attribute declarations, reached \
+through libxml2's Python bindings by a crafted DTD.
 
-Chromium does not link libxml2, and the only installed package that depends on \
-it is libllvm19, Mesa's software renderer; cookieradar's Python code parses no \
-XML — measured in maksimtech/cookieradar:latest on 2026-11-02 (`ldd` on \
-Playwright's chromium-1248 `chrome`, `dpkg-query`, `apt-cache rdepends \
---installed`).
-
-Reviewed 2026-11-17: still affected in trixie, with no DSA and no no-dsa \
-decision on the Debian tracker; fixed only in sid (2.15.x). Nothing in \
-trixie-security or trixie-proposed-updates.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: "Minor issue; will be fixed via point release" for trixie, fixed in \
+sid and forky at 2.15.3+dfsg-1 (no Debian bug of its own). No scan loads the \
+library, not even one of pages with XML, a DTD, XSLT, SVG and WebGL. The only \
+file in the image that needs it is libLLVM, for Mesa's software renderer, \
+which no scan loads either: Chromium draws WebGL with its own SwiftShader. \
+Chromium reads the XML of a page with a copy of the parser built into it, \
+which is not this package, and cookieradar's Python code imports no libxml2.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-86138"
 source = "Trivy"
 where = "libxml2 2.12.7+dfsg+really2.9.14-2.1+deb13u3, Chromium dependency"
 why = """
-Fixed in sid/forky 2.15.4+dfsg-1, open in trixie, Debian bug 1146744.
+libxml2: an integer overflow in xmlDictAddQString() and the heap overflow \
+that follows.
 
-Chromium does not link libxml2, and the only installed package that depends on \
-it is libllvm19, Mesa's software renderer; cookieradar's Python code parses no \
-XML — measured in maksimtech/cookieradar:latest on 2026-11-02 (`ldd` on \
-Playwright's chromium-1248 `chrome`, `dpkg-query`, `apt-cache rdepends \
---installed`).
-
-Reviewed 2026-11-17: still affected in trixie, with no DSA and no no-dsa \
-decision on the Debian tracker; fixed only in sid (2.15.x). Nothing in \
-trixie-security or trixie-proposed-updates.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: "Minor issue; will be fixed via point release" for trixie, fixed in \
+sid and forky at 2.15.4+dfsg-1 (Debian bug 1146744). No scan loads the \
+library, not even one of pages with XML, a DTD, XSLT, SVG and WebGL. The only \
+file in the image that needs it is libLLVM, for Mesa's software renderer, \
+which no scan loads either: Chromium draws WebGL with its own SwiftShader. \
+Chromium reads the XML of a page with a copy of the parser built into it, \
+which is not this package, and cookieradar's Python code imports no libxml2.
 """
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-86139"
-source = "Trivy"
-where = "libxml2 2.12.7+dfsg+really2.9.14-2.1+deb13u3, Chromium dependency"
-why = """
-Fixed in sid/forky 2.15.4+dfsg-1, open in trixie, Debian bug 1146744.
-
-Chromium does not link libxml2, and the only installed package that depends on \
-it is libllvm19, Mesa's software renderer; cookieradar's Python code parses no \
-XML — measured in maksimtech/cookieradar:latest on 2026-11-02 (`ldd` on \
-Playwright's chromium-1248 `chrome`, `dpkg-query`, `apt-cache rdepends \
---installed`).
-
-Reviewed 2026-11-17: still affected in trixie, with no DSA and no no-dsa \
-decision on the Debian tracker; fixed only in sid (2.15.x). Nothing in \
-trixie-security or trixie-proposed-updates.
-"""
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-86140"
 source = "Trivy"
 where = "libxml2 2.12.7+dfsg+really2.9.14-2.1+deb13u3, Chromium dependency"
 why = """
-Fixed in sid/forky 2.15.4+dfsg-1, open in trixie, Debian bug 1146744.
+libxml2: a stack buffer overflow in xmlSnprintfElements(), in the DTD \
+validator.
 
-Chromium does not link libxml2, and the only installed package that depends on \
-it is libllvm19, Mesa's software renderer; cookieradar's Python code parses no \
-XML — measured in maksimtech/cookieradar:latest on 2026-11-02 (`ldd` on \
-Playwright's chromium-1248 `chrome`, `dpkg-query`, `apt-cache rdepends \
---installed`).
-
-Reviewed 2026-11-17: still affected in trixie, with no DSA and no no-dsa \
-decision on the Debian tracker; fixed only in sid (2.15.x). Nothing in \
-trixie-security or trixie-proposed-updates.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: "Minor issue; will be fixed via point release" for trixie, fixed in \
+sid and forky at 2.15.4+dfsg-1 (Debian bug 1146744). No scan loads the \
+library, not even one of pages with XML, a DTD, XSLT, SVG and WebGL. The only \
+file in the image that needs it is libLLVM, for Mesa's software renderer, \
+which no scan loads either: Chromium draws WebGL with its own SwiftShader. \
+Chromium reads the XML of a page with a copy of the parser built into it, \
+which is not this package, and cookieradar's Python code imports no libxml2.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-86142"
 source = "Trivy"
 where = "libxml2 2.12.7+dfsg+really2.9.14-2.1+deb13u3, Chromium dependency"
 why = """
-Fixed in sid/forky 2.15.4+dfsg-1, open in trixie, Debian bug 1146744.
+libxml2: a heap buffer overflow in xmlXPtrEvalXPtrPart(), on a very long \
+XPointer.
 
-Chromium does not link libxml2, and the only installed package that depends on \
-it is libllvm19, Mesa's software renderer; cookieradar's Python code parses no \
-XML — measured in maksimtech/cookieradar:latest on 2026-11-02 (`ldd` on \
-Playwright's chromium-1248 `chrome`, `dpkg-query`, `apt-cache rdepends \
---installed`).
-
-Reviewed 2026-11-17: still affected in trixie, with no DSA and no no-dsa \
-decision on the Debian tracker; fixed only in sid (2.15.x). Nothing in \
-trixie-security or trixie-proposed-updates.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: "Minor issue; will be fixed via point release" for trixie, fixed in \
+sid and forky at 2.15.4+dfsg-1 (Debian bug 1146744). No scan loads the \
+library, not even one of pages with XML, a DTD, XSLT, SVG and WebGL. The only \
+file in the image that needs it is libLLVM, for Mesa's software renderer, \
+which no scan loads either: Chromium draws WebGL with its own SwiftShader. \
+Chromium reads the XML of a page with a copy of the parser built into it, \
+which is not this package, and cookieradar's Python code imports no libxml2.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-86143"
 source = "Trivy"
 where = "libxml2 2.12.7+dfsg+really2.9.14-2.1+deb13u3, Chromium dependency"
 why = """
-An integer overflow check missing before a write callback in xmlIO, fixed \
-upstream in 2.15.4. Fixed in sid/forky 2.15.4+dfsg-1, open in trixie, Debian \
-bug 1146744.
+libxml2: a missing integer overflow check in xmlIO, which hands a negative \
+length to a write callback.
 
-Chromium does not link libxml2, and the only installed package that depends on \
-it is libllvm19, Mesa's software renderer; cookieradar's Python code parses no \
-XML — measured in maksimtech/cookieradar:latest on 2026-11-02 (`ldd` on \
-Playwright's chromium-1248 `chrome`, `dpkg-query`, `apt-cache rdepends \
---installed`).
-
-Reviewed 2026-11-17: still affected in trixie, with no DSA and no no-dsa \
-decision on the Debian tracker; fixed only in sid (2.15.x). Nothing in \
-trixie-security or trixie-proposed-updates.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: "Minor issue; will be fixed via point release" for trixie, fixed in \
+sid and forky at 2.15.4+dfsg-1 (Debian bug 1146744). No scan loads the \
+library, not even one of pages with XML, a DTD, XSLT, SVG and WebGL. The only \
+file in the image that needs it is libLLVM, for Mesa's software renderer, \
+which no scan loads either: Chromium draws WebGL with its own SwiftShader. \
+Chromium reads the XML of a page with a copy of the parser built into it, \
+which is not this package, and cookieradar's Python code imports no libxml2.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-86144"
 source = "Trivy"
 where = "libxml2 2.12.7+dfsg+really2.9.14-2.1+deb13u3, Chromium dependency"
 why = """
-Fixed in sid/forky 2.15.4+dfsg-1, open in trixie, Debian bug 1146744.
+libxml2: XInclude processing drops the parser's flags, XML_PARSE_NONET among \
+them, so an include can reach the network.
 
-Chromium does not link libxml2, and the only installed package that depends on \
-it is libllvm19, Mesa's software renderer; cookieradar's Python code parses no \
-XML — measured in maksimtech/cookieradar:latest on 2026-11-02 (`ldd` on \
-Playwright's chromium-1248 `chrome`, `dpkg-query`, `apt-cache rdepends \
---installed`).
-
-Reviewed 2026-11-17: still affected in trixie, with no DSA and no no-dsa \
-decision on the Debian tracker; fixed only in sid (2.15.x). Nothing in \
-trixie-security or trixie-proposed-updates.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: "Minor issue; will be fixed via point release" for trixie, fixed in \
+sid and forky at 2.15.4+dfsg-1 (Debian bug 1146744). No scan loads the \
+library, not even one of pages with XML, a DTD, XSLT, SVG and WebGL. The only \
+file in the image that needs it is libLLVM, for Mesa's software renderer, \
+which no scan loads either: Chromium draws WebGL with its own SwiftShader. \
+Chromium reads the XML of a page with a copy of the parser built into it, \
+which is not this package, and cookieradar's Python code imports no libxml2.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-6653"
 source = "Trivy"
 where = "libxml2 2.12.7+dfsg+really2.9.14-2.1+deb13u3, Chromium dependency"
 why = """
-Critical for Trivy: a use after free in xmlParseInternalSubset, through \
-improper entity resolution (OSV). Debian: no-dsa for trixie, "Minor issue", \
-fixed in sid and forky (2.14.5+dfsg-0.1) and not to be carried into trixie, no \
-Debian bug — so the stable update has already been answered; evidence goes on \
-https://security-tracker.debian.org/tracker/CVE-2026-6653 (`patchradar \
-debian`, 2026-11-02).
+Critical for Trivy: a use after free in xmlParseInternalSubset(), through \
+improper entity resolution (OSV).
 
-Chromium does not link libxml2, and the only installed package that depends on \
-it is libllvm19, Mesa's software renderer; cookieradar's Python code parses no \
-XML — measured in maksimtech/cookieradar:latest on 2026-11-02 (`ldd` on \
-Playwright's chromium-1248 `chrome`, `dpkg-query`, `apt-cache rdepends \
---installed`). It needs this library to parse a document with an internal \
-subset, and nothing cookieradar runs hands it one.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at \
+2.14.5+dfsg-0.1, with no Debian bug. No scan loads the library, not even one \
+of pages with XML, a DTD, XSLT, SVG and WebGL. The only file in the image \
+that needs it is libLLVM, for Mesa's software renderer, which no scan loads \
+either: Chromium draws WebGL with its own SwiftShader. Chromium reads the XML \
+of a page with a copy of the parser built into it, which is not this package, \
+and cookieradar's Python code imports no libxml2.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-34980"
 source = "Trivy"
 where = "cups 2.4.10-3+deb13u2 (libcups2t64), Chromium dependency"
 why = """
-Improper input validation. Fixed in sid and forky (2.4.17-1), open in trixie, \
-no no-dsa — Debian bug 1132716, and a stable update is what to ask for.
+CUPS 2.4.16 and earlier: a cupsd that shares a queue on the network takes a \
+Print-Job from a client with no authentication, and accepts a crafted \
+page-border value in it.
 
-Chromium links libcups for printing. cookieradar drives it headless and never \
-prints, so the code is present and not reached. Recorded since 2026-09-29, \
-under Snyk's id SNYK-DEBIAN13-CUPS-15930975 until Snyk was retired on \
-2026-11-02.
-
-Reviewed 2026-11-17: still affected in trixie and untriaged on the Debian \
-tracker; fixed only in sid.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: open in trixie, fixed in sid and forky at 2.4.17-1 (Debian bug \
+1132716). The flaw is in the print server, and there is none here: no cupsd, \
+no /usr/lib/cups, no foomatic, and no lp, lpr, lpadmin or lpstat is in the \
+file system, on amd64 or arm64. No scan loads the library: the one program \
+that needs it is Playwright's full `chrome`, which cookieradar starts only \
+with --no-headless, and the image has no display for that. A scan there runs \
+chrome-headless-shell, which does not need it, and a page that calls \
+window.print() does not load it either. Accepted on that ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-55453"
 source = "Trivy"
 where = "cups 2.4.10-3+deb13u2 (libcups2t64), Chromium dependency"
 why = """
-A status-line injection in CUPS's ipp backend that can update a queue's PPD \
-and lead to code execution as lp through foomatic-rip (OSV). Fixed in sid \
-(2.4.20-1), open in trixie, fix-elsewhere — ask for a stable update on Debian \
-bug 1150560 (`patchradar debian`, 2026-11-02).
+CUPS before 2.4.20: a status-line injection in the ipp backend, from a \
+message a remote printer chooses, can update a queue's PPD and lead to code \
+execution as lp through foomatic-rip (OSV).
 
-The flaw is in the print server, and the image carries only the client library \
-libcups2t64: no cupsd, nothing in /usr/lib/cups/backend, no foomatic — \
-measured in maksimtech/cookieradar:latest on 2026-11-02 (`ldd` on Playwright's \
-chromium-1248 `chrome`, `dpkg-query`, `apt-cache rdepends --installed`).
-
-Reviewed 2026-11-17: still affected in trixie and untriaged on the Debian \
-tracker; fixed only in sid.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: open in trixie, fixed in sid and forky at 2.4.20-1 (Debian bug \
+1150560). The flaw is in a backend of the print server, and there is none \
+here: no cupsd, no /usr/lib/cups, no foomatic, and no lp, lpr, lpadmin or \
+lpstat is in the file system, on amd64 or arm64. No scan loads the library: \
+the one program that needs it is Playwright's full `chrome`, which \
+cookieradar starts only with --no-headless, and the image has no display for \
+that. A scan there runs chrome-headless-shell, which does not need it, and a \
+page that calls window.print() does not load it either. Accepted on that \
+ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-34990"
@@ -921,63 +859,42 @@ why = """
 CUPS 2.4.16 and earlier: a local unprivileged user coerces cupsd into \
 authenticating to a localhost IPP service of theirs with a reusable \
 "Authorization: Local" token, and uses it to make a file:// queue that \
-overwrites any file as root (GHSA-c54j-2vqw-wpwp). Reported by Trivy on \
-2026-12-03 (alert #362). Debian: no-dsa for trixie and bookworm, "Minor \
-issue", fixed only in sid (2.4.17-1, bugs 1132716 and 1132729), read on the \
-security tracker on 2026-12-05.
+overwrites any file as root (GHSA-c54j-2vqw-wpwp).
 
-The token is written and checked by cupsd, and the image has no cupsd. \
-Measured in maksimtech/cookieradar:latest (sha256:90d9903e2755) on \
-2026-12-05: libcups2t64 is the only CUPS package; there is no \
-/usr/sbin/cupsd, no /usr/lib/cups, no /run/cups, and no lp, lpadmin or \
-lpstat; the one ELF file that links libcups is Playwright's chromium-1254 \
-`chrome`, not the `chrome-headless-shell` a headless scan runs. The client \
-half of the upstream fix (OpenPrinting/cups e052dc44, cups/auth.c) makes \
-libcups send a local certificate only over a domain socket; with no cupsd \
-there is no certificate under /run/cups/certs for it to send.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 2.4.17-1 \
+(Debian bug 1132716). The token is written and checked by cupsd, and there is \
+none here: no cupsd, no /usr/lib/cups, no foomatic, and no lp, lpr, lpadmin \
+or lpstat is in the file system, on amd64 or arm64. No scan loads the \
+library: the one program that needs it is Playwright's full `chrome`, which \
+cookieradar starts only with --no-headless, and the image has no display for \
+that. A scan there runs chrome-headless-shell, which does not need it, and a \
+page that calls window.print() does not load it either. Accepted on that \
+ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 # Reviewed 2026-11-17: the xorg-server entries (CVE-2026-88812, -93516,
 # -93521, -93523) were removed: the Dockerfile purges xvfb and xserver-common,
-# and Trivy closed the alerts on 2026-11-13.
-
-[[exception]]
-id = "CVE-2023-5574"
-source = "Trivy"
-where = "xorg-server 2:21.1.16-1.3+deb13u4 (xserver-common, xvfb), Chromium dependency"
-why = """
-A use after free in Xvfb, only in a legacy multi-screen configuration with \
-multiple protocol screens (Zaphod mode) (OSV). Debian: no-dsa for trixie, \
-postponed, "Minor issue, revisit when fixed upstream", no fix in any suite; \
-evidence goes on Debian bug 1055426 (`patchradar debian`, 2026-11-02).
-
-Xvfb is in the image because `playwright install-deps chromium` installs it \
-for headed runs, and it is never started: the entrypoint is cookieradar, \
-DISPLAY is unset, and Chromium runs headless unless --no-headless is given, \
-which needs a display the container does not provide — measured in \
-maksimtech/cookieradar:latest on 2026-11-02 (`ldd` on Playwright's \
-chromium-1248 `chrome`, `dpkg-query`, `apt-cache rdepends --installed`). The \
-flaw needs a client connected to a running X server.
-"""
-review_by = "2026-12-31"
+# and Trivy closed the alerts on 2026-11-13. CVE-2023-5574, the last of them, was
+# removed on 2026-12-29 for the same reason: neither package is in the image.
 
 [[exception]]
 id = "CVE-2026-88806"
 source = "Trivy"
 where = "libx11 2:1.8.12-1 (libx11-6, libx11-data, libx11-xcb1), Chromium dependency"
 why = """
-A heap buffer overflow in libX11's handling of an XkbGetMap reply (OSV). \
-Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky (2:1.8.14-1) \
-and not to be carried into trixie; evidence goes on Debian bug 1148733 \
-(`patchradar debian`, 2026-11-02).
+A heap buffer overflow in libX11's handling of an XkbGetMap reply.
 
-Chromium links libX11, but the flaw is in reading a reply from an X server, \
-and headless Chromium connects to none — measured in \
-maksimtech/cookieradar:latest on 2026-11-02 (`ldd` on Playwright's \
-chromium-1248 `chrome`, `dpkg-query`, `apt-cache rdepends --installed`).
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at \
+2:1.8.14-1 (Debian bug 1148733). The flaw is in reading the answer of a \
+malicious X server, and a scan talks to none: DISPLAY is not set, the image \
+has no X server, and in real scans no process of the browser tried to open a \
+display. With --no-headless Chromium needs a display, which the container \
+does not have. Accepted on that ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-88807"
@@ -985,91 +902,75 @@ source = "Trivy"
 where = "libxrender 1:0.9.12-1 (libxrender1), Chromium dependency"
 why = """
 A heap buffer overflow in libXrender's handling of a RenderQueryPictFormats \
-reply (OSV). Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky \
-(1:0.9.13-1) and not to be carried into trixie; evidence goes on Debian bug \
-1148735 (`patchradar debian`, 2026-11-02).
+reply.
 
-Chromium links libXrender, but the flaw is in reading a reply from an X \
-server, and headless Chromium connects to none — measured in \
-maksimtech/cookieradar:latest on 2026-11-02 (`ldd` on Playwright's \
-chromium-1248 `chrome`, `dpkg-query`, `apt-cache rdepends --installed`).
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at \
+1:0.9.13-1 (Debian bug 1148735). The flaw is in reading the answer of a \
+malicious X server, and a scan talks to none: DISPLAY is not set, the image \
+has no X server, and in real scans no process of the browser tried to open a \
+display. With --no-headless Chromium needs a display, which the container \
+does not have. Accepted on that ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-115506"
 source = "Trivy"
 where = "expat 2.9.0-1~deb13u1 (libexpat1), Chromium dependency"
 why = """
-libexpat through 2.9.0: its billion-laughs protection detects entity \
-amplification too late, a denial of service (OSV). Debian: no-dsa for trixie, \
-"Minor issue", fixed in sid and forky (2.10.0-1) and not to be carried into \
-trixie; evidence goes on Debian bug 1151841 (`patchradar debian`, 2026-11-09).
+libexpat through 2.9.0: its protection against entity amplification ("billion \
+laughs") acts too late, a denial of service.
 
-Chromium itself declares libexpat.so.1 as a direct dependency, in both \
-Playwright's chromium-1248 `chrome` and the `chrome-headless-shell` that a \
-headless scan runs; fontconfig and Mesa (libgbm, libGLX_mesa, gallium) load it \
-too. CPython's pyexpat carries its own expat, 2.9.0 as well, and cookieradar \
-parses no XML (no xml, lxml or plistlib import in its source tree) — measured in maksimtech/cookieradar:latest rebuilt on 2026-11-09 \
-(sha256:7cf4a019f95f), reading the ELF files' DT_NEEDED entries, `ldd`, \
-`dpkg-query` and `apt-cache rdepends --installed`. \
-Which inputs Chromium hands to libexpat was not traced: the XML of web pages \
-goes to Chromium's own libxml2, but a page reaching libexpat is not ruled out, \
-so this entry rests on the flaw rather than on the reach. At worst it stalls the browser of one scan, which then times out; nothing is \
-written or run.
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 2.10.0-1 \
+(Debian bug 1151841). cookieradar parses no XML. Chromium links this library \
+and imports its parser, so what it hands over was recorded: nothing. In real \
+scans of pages with XML in every form the test site could give it, no process \
+of the browser made a single call to the parser. Chromium reads a page's XML \
+with a parser of its own. The other files that import it are fontconfig's and \
+Mesa's libraries, which made no call either. Accepted on that ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-113351"
 source = "Trivy"
 where = "expat 2.9.0-1~deb13u1 (libexpat1), Chromium dependency"
 why = """
-libexpat 2.7.2 through 2.9.0: a denial of service through XML_ParserReset \
-(OSV). Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky \
-(2.10.0-1) and not to be carried into trixie; evidence goes on Debian bug \
-1151840 (`patchradar debian`, 2026-11-09).
+libexpat 2.7.2 through 2.9.0: a denial of service in a parser that is used \
+again after XML_ParserReset().
 
-Chromium itself declares libexpat.so.1 as a direct dependency, in both \
-Playwright's chromium-1248 `chrome` and the `chrome-headless-shell` that a \
-headless scan runs; fontconfig and Mesa (libgbm, libGLX_mesa, gallium) load it \
-too. CPython's pyexpat carries its own expat, 2.9.0 as well, and cookieradar \
-parses no XML (no xml, lxml or plistlib import in its source tree) — measured in maksimtech/cookieradar:latest rebuilt on 2026-11-09 \
-(sha256:7cf4a019f95f), reading the ELF files' DT_NEEDED entries, `ldd`, \
-`dpkg-query` and `apt-cache rdepends --installed`. \
-Which inputs Chromium hands to libexpat was not traced: the XML of web pages \
-goes to Chromium's own libxml2, but a page reaching libexpat is not ruled out, \
-so this entry rests on the flaw rather than on the reach. At worst it stops the browser of one scan; nothing is written or run.
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 2.10.0-1 \
+(Debian bug 1151840). cookieradar parses no XML. Chromium links this library \
+and imports its parser, so what it hands over was recorded: nothing. In real \
+scans of pages with XML in every form the test site could give it, no process \
+of the browser made a single call to the parser. Chromium reads a page's XML \
+with a parser of its own. The other files that import it are fontconfig's and \
+Mesa's libraries, which made no call either. Accepted on that ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-118370"
 source = "Trivy"
 where = "expat 2.9.0-1~deb13u1 (libexpat1), Chromium dependency"
 why = """
-libexpat through 2.9.0: a signed integer overflow in storeAtts() with \
-oversized attribute counts, which takes a multi-gigabyte start tag (OSV). \
-Debian: fixed in sid and forky (2.10.0-1), open in trixie with no no-dsa, so \
-a stable update is the thing to ask for, on Debian bug 1152337 (`patchradar \
-debian`, 2026-11-09).
+libexpat through 2.9.0: a signed integer overflow in storeAtts(), then a \
+write out of bounds, on a start tag of several gigabytes.
 
-Chromium itself declares libexpat.so.1 as a direct dependency, in both \
-Playwright's chromium-1248 `chrome` and the `chrome-headless-shell` that a \
-headless scan runs; fontconfig and Mesa (libgbm, libGLX_mesa, gallium) load it \
-too. CPython's pyexpat carries its own expat, 2.9.0 as well, and cookieradar \
-parses no XML (no xml, lxml or plistlib import in its source tree) — measured in maksimtech/cookieradar:latest rebuilt on 2026-11-09 \
-(sha256:7cf4a019f95f), reading the ELF files' DT_NEEDED entries, `ldd`, \
-`dpkg-query` and `apt-cache rdepends --installed`. \
-Which inputs Chromium hands to libexpat was not traced: the XML of web pages \
-goes to Chromium's own libxml2, but a page reaching libexpat is not ruled out, \
-so this entry rests on the flaw rather than on the reach. A start tag of gigabytes is far past what a page load hands any parser, and \
-the short date is for the stable update.
-
-Reviewed 2026-11-17: expat 2.9.0 in trixie is still affected and untriaged on \
-the Debian tracker; fixed only in sid (2.10.0-1).
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: open in trixie, fixed in sid and forky at 2.10.0-1 (Debian bug \
+1152337). cookieradar parses no XML. Chromium links this library and imports \
+its parser, so what it hands over was recorded: nothing. In real scans of \
+pages with XML in every form the test site could give it, no process of the \
+browser made a single call to the parser. Chromium reads a page's XML with a \
+parser of its own. The other files that import it are fontconfig's and Mesa's \
+libraries, which made no call either. Accepted on that ground. Docker Scout \
+reports it too (above).
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-117610"
@@ -1077,27 +978,20 @@ source = "Trivy"
 where = "expat 2.9.0-1~deb13u1 (libexpat1), Chromium dependency"
 why = """
 libexpat through 2.9.0: a NULL pointer dereference in \
-externalEntityInitProcessor2() on an empty first chunk, which needs control \
-over how the input is split into parse calls (OSV). Debian: fixed in sid and \
-forky (2.10.0-1), open in trixie with no no-dsa, so a stable update is the \
-thing to ask for, on Debian bug 1152343 (`patchradar debian`, 2026-11-09).
+externalEntityInitProcessor2() when the first chunk of an external entity is \
+empty.
 
-Chromium itself declares libexpat.so.1 as a direct dependency, in both \
-Playwright's chromium-1248 `chrome` and the `chrome-headless-shell` that a \
-headless scan runs; fontconfig and Mesa (libgbm, libGLX_mesa, gallium) load it \
-too. CPython's pyexpat carries its own expat, 2.9.0 as well, and cookieradar \
-parses no XML (no xml, lxml or plistlib import in its source tree) — measured in maksimtech/cookieradar:latest rebuilt on 2026-11-09 \
-(sha256:7cf4a019f95f), reading the ELF files' DT_NEEDED entries, `ldd`, \
-`dpkg-query` and `apt-cache rdepends --installed`. \
-Which inputs Chromium hands to libexpat was not traced: the XML of web pages \
-goes to Chromium's own libxml2, but a page reaching libexpat is not ruled out, \
-so this entry rests on the flaw rather than on the reach. At worst it stops the browser of one scan, and the short date is for the \
-stable update.
-
-Reviewed 2026-11-17: expat 2.9.0 in trixie is still affected and untriaged on \
-the Debian tracker; fixed only in sid (2.10.0-1).
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: open in trixie, fixed in sid and forky at 2.10.0-1 (Debian bug \
+1152343). cookieradar parses no XML. Chromium links this library and imports \
+its parser, so what it hands over was recorded: nothing. In real scans of \
+pages with XML in every form the test site could give it, no process of the \
+browser made a single call to the parser. Chromium reads a page's XML with a \
+parser of its own. The other files that import it are fontconfig's and Mesa's \
+libraries, which made no call either. Accepted on that ground. Docker Scout \
+reports it too (above).
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-137992"
@@ -1105,63 +999,81 @@ source = "Trivy"
 where = "expat 2.9.0-1~deb13u1 (libexpat1), Chromium dependency"
 why = """
 libexpat through 2.11.0: repeated ATTLIST declarations in a document's \
-internal DTD subset make storeAtts() spend quadratic CPU (NVD, CWE-407; \
-availability only). Reported by Trivy on 2026-12-03 (alert #363): the flaw \
-recorded under Docker Scout in the Chromium block, reported by the other \
-scanner; the reasons and the measurement are there. Unfixed in every Debian \
-suite, sid included (bug 1155562), and the upstream fix, merged on \
-2026-11-30 as libexpat/libexpat#1537, is in no release (read on \
-2026-12-05). The short date is the Docker Scout entry's, for that release.
+internal DTD make storeAtts() spend quadratic CPU.
 
-Read again on 2026-12-11, at the review: still no release carries \
-libexpat/libexpat#1537 (the latest is 2.11.0, 2026-11-23), Debian bug \
-1155562 has no fixed version, and the tracker lists trixie as vulnerable. \
-The image rebuilt from v2026.49 that day (sha256:dfe7dfa2a0b9) still has \
-libexpat1 2.9.0-1~deb13u1 on amd64 and arm64, linked by Playwright's \
-chromium-1255 `chrome-headless-shell`. Nothing above changed; the next look \
-is with the other base-image entries at the end of the year.
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: open in every suite, sid included (Debian bug 1155562). The upstream \
+fix, libexpat/libexpat#1537, is merged and in no release: the latest is \
+2.11.0. cookieradar parses no XML. Chromium links this library and imports \
+its parser, so what it hands over was recorded: nothing. In real scans of \
+pages with XML in every form the test site could give it, no process of the \
+browser made a single call to the parser. Chromium reads a page's XML with a \
+parser of its own. The other files that import it are fontconfig's and Mesa's \
+libraries, which made no call either. Accepted on that ground. Docker Scout \
+reports it too (above).
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-109089"
 source = "Trivy"
 where = "libxi 2:1.8.2-1 (libxi6), Chromium dependency via libatspi"
 why = """
-libXi: a control type mismatch in XGetDeviceControl that overflows a heap buffer (OSV). Debian: no-dsa for trixie, "Minor issue", fixed \
-in sid and forky (2:1.8.4-1) and not to be carried into trixie; no Debian bug \
-is recorded, so evidence goes on the security tracker page (`patchradar \
-debian`, 2026-11-09).
+A control of the wrong type in XGetDeviceControl() overflows a heap buffer of \
+libXi.
 
-The flaw is in reading an X server's reply. Chromium does not declare libXi \
-(its DT_NEEDED entries name no libXi); it comes in through libatspi, the \
-accessibility bridge and the only installed package depending on libxi6. \
-Headless Chromium connects to no X server: DISPLAY is unset in the image and \
-cookieradar never starts the Xvfb it carries — measured in maksimtech/cookieradar:latest rebuilt on 2026-11-09 \
-(sha256:7cf4a019f95f), reading the ELF files' DT_NEEDED entries, `ldd`, \
-`dpkg-query` and `apt-cache rdepends --installed`.
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at \
+2:1.8.4-1, with no Debian bug. Chromium needs libXi only through libatspi, \
+the accessibility bridge. The flaw is in reading the answer of a malicious X \
+server, and a scan talks to none: DISPLAY is not set, the image has no X \
+server, and in real scans no process of the browser tried to open a display. \
+With --no-headless Chromium needs a display, which the container does not \
+have. Accepted on that ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-109090"
 source = "Trivy"
 where = "libxi 2:1.8.2-1 (libxi6), Chromium dependency via libatspi"
 why = """
-libXi: a heap buffer overflow in XGetDeviceControl on a DEVICE_ENABLE control (OSV). Debian: no-dsa for trixie, "Minor issue", fixed \
-in sid and forky (2:1.8.4-1) and not to be carried into trixie; no Debian bug \
-is recorded, so evidence goes on the security tracker page (`patchradar \
-debian`, 2026-11-09).
+A heap buffer overflow of libXi in XGetDeviceControl(), on a DEVICE_ENABLE \
+control.
 
-The flaw is in reading an X server's reply. Chromium does not declare libXi \
-(its DT_NEEDED entries name no libXi); it comes in through libatspi, the \
-accessibility bridge and the only installed package depending on libxi6. \
-Headless Chromium connects to no X server: DISPLAY is unset in the image and \
-cookieradar never starts the Xvfb it carries — measured in maksimtech/cookieradar:latest rebuilt on 2026-11-09 \
-(sha256:7cf4a019f95f), reading the ELF files' DT_NEEDED entries, `ldd`, \
-`dpkg-query` and `apt-cache rdepends --installed`.
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at \
+2:1.8.4-1, with no Debian bug. Chromium needs libXi only through libatspi, \
+the accessibility bridge. The flaw is in reading the answer of a malicious X \
+server, and a scan talks to none: DISPLAY is not set, the image has no X \
+server, and in real scans no process of the browser tried to open a display. \
+With --no-headless Chromium needs a display, which the container does not \
+have. Accepted on that ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
+
+[[exception]]
+id = "CVE-2026-149235"
+source = "Trivy"
+where = "nss 2:3.110-1+deb13u5 (libnss3), Chromium dependency"
+why = """
+NSS: a race condition and a use after free, which a remote peer can use to \
+crash a program (Red Hat).
+
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: open in trixie, fixed in sid and forky at 2:3.134-1. The CVE record \
+is not published yet, so the reach was read in the fix that Debian's tracker \
+names, Mozilla's 79f206633ec7 (bug 2090403): it changes only NSS's own TLS \
+code, ssl3con.c and tls13con.c, which is built into libssl3.so.
+
+That library is in the image, on amd64 and arm64, and Chromium does not use \
+it. No program or library in the image declares it as a dependency, and in \
+real scans of an HTTPS site, read to the end, no process loaded it. They did \
+load NSS's other parts: libnss3, libsoftokn3, libfreebl. Chromium has a TLS \
+of its own. Accepted on that ground; to be read again when the record is \
+published.
+"""
+review_by = "2027-01-31"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # What Trivy's image scan reported on its first run here, 2026-11-02, the day
@@ -1179,20 +1091,20 @@ id = "CVE-2026-54369"
 source = "Trivy"
 where = "acl 2.3.2-2+b1 (libacl1), python slim-trixie base image"
 why = """
-Debian bug 1141110: fixed in unstable and forky (acl 2.4.0-1), no-dsa for trixie \
-with the fix scheduled for a point release. Debian's note says why it cannot be \
-backported piecemeal — the fix adds the `acl_*_at()` ABI of 2.4.0. Reported by \
-Snyk until it was retired on 2026-11-02; Trivy's image scan names it by CVE, and \
-the reason has not changed.
+libacl before 2.4.0: acl_get_file(), acl_set_file(), acl_extended_file() and \
+acl_delete_def_file() follow symbolic links, so a local user who swaps a path \
+can gain privileges.
 
-The fix is scheduled, not absent, so the only thing to do is rebuild after the \
-next trixie point release. The date below is set for that. A local TOCTOU in \
-recursive setfacl/chacl; cookieradar calls neither.
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: fixed in sid and forky at 2.4.0-1 (Debian bug 1141110). For trixie \
+the tracker says "Will be fixed first in unstable, then point release update; \
+not to be backported by individual patches". The point release after the last \
+review, 13.8 of 2026-11-21, came without it.
 
-Reviewed 2026-11-17: still no-dsa for trixie (Debian bug 1141110). acl 2.4.0 \
-is only in forky and sid, trixie-proposed-updates has nothing for it, and the \
-last point release is still 13.7 of 2026-09-12. Moved past the 13.8 point \
-release that is due.
+The programs that import libacl are cp, install, mv, sed and tar, and no scan \
+starts any of them: the programs a scan starts are Playwright's Node and \
+Chromium. setfacl and chacl are not in the image. Accepted on that ground, \
+until a point release brings the fix.
 """
 review_by = "2027-01-31"
 
@@ -1201,225 +1113,272 @@ id = "CVE-2026-76642"
 source = "Trivy"
 where = "util-linux 2.41.5-0+deb13u1 (bsdutils, libblkid1, liblastlog2-2, libmount1, libsmartcols1, libuuid1, login, mount, util-linux), python slim-trixie base image"
 why = """
-libmount does not check the mount helper's exit status before running \
-post-mount hooks (X-mount.idmap, X-mount.owner), so an unprivileged user may run \
-privileged operations on existing filesystems. Debian tracker: no-dsa for trixie, \
-"Minor issue"; fixed in forky and sid (2.42.3-1); bookworm not affected (as read \
-for apkradar on 2026-11-02).
+libmount runs its post-mount hooks (X-mount.idmap, X-mount.owner) without \
+checking whether the mount helper failed, so a local user can have privileged \
+operations done on a file system that was already there.
 
-Needs a local user running `mount` inside the container. cookieradar never mounts \
-anything. Like every finding in this block, it waits for Debian: `apt-get upgrade` runs at \
-build time, so the release after Debian ships a fix carries it, and the review \
-date is when to look at whether it has.
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 2.42.3-1. \
+The flaw needs a local user who runs `mount`. `mount` is in the image, setuid \
+root as Debian ships it, but no scan starts it: the programs a scan starts \
+are Playwright's Node and Chromium. The container's user has no capabilities, \
+/etc/fstab has no entry and that user cannot write it, and `mount` refused \
+when it was tried. Accepted on that ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-78408"
 source = "Trivy"
 where = "util-linux 2.41.5-0+deb13u1 (bsdutils, libblkid1, liblastlog2-2, libmount1, libsmartcols1, libuuid1, login, mount, util-linux), python slim-trixie base image"
 why = """
-`nsenter --join-cgroup` opens cgroup.procs as root and keeps the descriptor \
-open across namespace, credential and execve() changes (Ubuntu's summary). Local.
+`nsenter --join-cgroup` opens the target's cgroup.procs as root and leaves \
+the descriptor open for the program it starts. Local.
 
-cookieradar never runs nsenter. Like every finding in this block, it waits for Debian: `apt-get upgrade` runs at \
-build time, so the release after Debian ships a fix carries it, and the review \
-date is when to look at whether it has.
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 2.42.4-1. \
+The flaw needs `nsenter` run as root. No scan starts it: the programs a scan \
+starts are Playwright's Node and Chromium. The container runs as the user \
+`cookieradar`, and `nsenter --join-cgroup` refused that user when it was \
+tried. Accepted on that ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-78409"
 source = "Trivy"
 where = "util-linux 2.41.5-0+deb13u1 (bsdutils, libblkid1, liblastlog2-2, libmount1, libsmartcols1, libuuid1, login, mount, util-linux), python slim-trixie base image"
 why = """
-The X-mount.subdir fast path on Linux 6.15+ passes the subdirectory to \
-open_tree() with AT_SYMLINK_NOFOLLOW, which does not stop intermediate symlink \
-traversal (Ubuntu's summary). Local, high attack complexity.
+On Linux 6.15 and later, libmount's X-mount.subdir option follows symbolic \
+links in the middle of the path it is given. Local.
 
-cookieradar never mounts anything. Like every finding in this block, it waits for Debian: `apt-get upgrade` runs at \
-build time, so the release after Debian ships a fix carries it, and the review \
-date is when to look at whether it has.
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 2.42.3-1. \
+The flaw needs a local user who runs `mount`. `mount` is in the image, setuid \
+root as Debian ships it, but no scan starts it: the programs a scan starts \
+are Playwright's Node and Chromium. The container's user has no capabilities, \
+/etc/fstab has no entry and that user cannot write it, and `mount` refused \
+when it was tried. Accepted on that ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-78410"
 source = "Trivy"
 where = "util-linux 2.41.5-0+deb13u1 (bsdutils, libblkid1, liblastlog2-2, libmount1, libsmartcols1, libuuid1, login, mount, util-linux), python slim-trixie base image"
 why = """
-Restricted bind mounts read the source path from fstab without pinning it before \
-the privileged mount, so a local user who can replace the source or a writable \
-ancestor may exploit it (Ubuntu's summary). Local.
+A bind mount that fstab allows to users does not pin its source, so a local \
+user who can replace that source can have something else mounted.
 
-cookieradar never mounts anything and the image has no fstab entries of its own. \
-Like every finding in this block, it waits for Debian: `apt-get upgrade` runs at \
-build time, so the release after Debian ships a fix carries it, and the review \
-date is when to look at whether it has.
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 2.42.3-1. \
+The flaw needs a local user who runs `mount`. `mount` is in the image, setuid \
+root as Debian ships it, but no scan starts it: the programs a scan starts \
+are Playwright's Node and Chromium. The container's user has no capabilities, \
+/etc/fstab has no entry and that user cannot write it, and `mount` refused \
+when it was tried. Accepted on that ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2025-69720"
 source = "Trivy"
 where = "ncurses 6.5+20250216-2 (libncursesw6, libtinfo6, ncurses-base, ncurses-bin), python slim-trixie base image"
 why = """
-A stack buffer overflow in `analyze_string` of the `infocmp` program (NVD), \
-fixed upstream in 6.5-20251213; trixie carries 6.5+20250216. Local, and it needs \
-someone to run infocmp on a crafted terminal description.
+A stack buffer overflow in analyze_string(), in the `infocmp` program.
 
-cookieradar never runs infocmp; the libraries are in the image because Debian's own \
-tools link them. Like every finding in this block, it waits for Debian: `apt-get upgrade` runs at \
-build time, so the release after Debian ships a fix carries it, and the review \
-date is when to look at whether it has.
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at \
+6.6+20251231-1. The flaw needs `infocmp` run on a crafted terminal \
+description. The program is in the image (ncurses-bin), but no scan starts \
+it: the programs a scan starts are Playwright's Node and Chromium. The \
+ncurses libraries do not have the flaw. Accepted on that ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
+
+[[exception]]
+id = "CVE-2026-146838"
+source = "Trivy"
+where = "glibc 2.41-12+deb13u6 (libc6, libc-bin), python slim-trixie base image"
+why = """
+glibc sets MB_CUR_MAX to 1 for the CP1255 character set, so wcrtomb() or \
+wcsrtombs() can overflow a buffer of that size. CP1258 has the same flaw.
+
+Reviewed on 2026-12-29, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 2.43-10 \
+(Debian bug 1157142). The flaw needs a locale in one of those two character \
+sets, and the image has none, on amd64 or arm64: `locale -a` lists only C, \
+C.utf8 and POSIX, and /usr/share/i18n, from which another could be built, \
+does not exist. The image sets LANG=C.UTF-8. Asked for yi_US.CP1255, the C \
+library stayed in the C locale. A page's own character set does not come into \
+it: Chromium decodes pages itself. Accepted on that ground.
+"""
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-16742"
 source = "Trivy"
 where = "systemd 257.13-1~deb13u1 (libsystemd0, libudev1), python slim-trixie base image"
 why = """
-A local privilege escalation in systemd-homed: a logged-in, homed-managed user \
-can be added to arbitrary system groups. Debian tracker: no-dsa for trixie, \
-"Minor issue"; fixed in forky (262-1) and sid.
+A local privilege escalation in systemd-homed: a logged-in, homed-managed \
+user can be added to arbitrary system groups.
 
-The image holds two systemd libraries and not systemd-homed, and no init system \
-runs in the container: the flaw's component is not there. Like every finding in this block, it waits for Debian: `apt-get upgrade` runs at \
-build time, so the release after Debian ships a fix carries it, and the review \
-date is when to look at whether it has.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 261.2-1. \
+The image has two libraries of systemd, libsystemd0 and libudev1, and \
+Chromium loads both. The flaw is in neither: it is in the systemd-homed \
+service, and no systemd-homed, homectl, pam_systemd_home.so or init program \
+is in the file system, on amd64 or arm64. Accepted on that ground.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-9538"
 source = "Trivy"
 where = "perl 5.40.1-6+deb13u1 (perl-base), python slim-trixie base image"
 why = """
-A crafted file can crash perl — a denial of service (Ubuntu USN-8684-1, which \
-fixes it; BellSoft fixes it in 5.40.4). Trixie has no fix per Trivy.
+Archive::Tar before 3.10 allocates whatever size a tar header declares, so a \
+crafted header exhausts memory: a denial of service. The reason written here \
+until 2026-12-28 said "a crafted file can crash perl" and did not name the \
+module.
 
-perl-base is Essential in Debian — dpkg depends on it — and cannot be removed; \
-cookieradar is Python and never runs perl. Like every finding in this block, it waits for Debian: `apt-get upgrade` runs at \
-build time, so the release after Debian ships a fix carries it, and the review \
-date is when to look at whether it has.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: postponed for trixie ("Minor issue; wait for regressions upstream \
+sorted out"), fixed in sid and forky at 5.42.3-1 (Debian bug 1138861). The \
+module is not in the image: it ships in `perl-modules-5.40`, which is not \
+installed. `perl-base`, Essential and the only Perl package here, does not \
+carry it, and the file is nowhere in the file system, on amd64 or arm64. \
+cookieradar runs no Perl. Accepted on that ground: the code the CVE is about \
+cannot run here.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# sqlite3: FTS5 and Session Extension flaws, from 2026-11-02 and 2026-12-19. The
+# library is the vulnerable part and it is installed, so these rest on nothing in
+# the image reaching FTS5 or sessions. Measured on 2026-12-28 (see the head of
+# this file), and FTS5 does work in this copy of the library.
+#
+# A scan of an HTTPS site loads it: Chromium's NSS opens its key store through
+# libsoftokn3, which uses libsqlite3. Three files need the library:
+#   - libsoftokn3 calls 19 of its functions, none of sessions. Its SQL is fixed
+#     in the file and names no FTS5, MATCH, NEAR or virtual table. The databases
+#     are cert9.db and key4.db, in ~/.local/share/pki/nssdb: NSS creates them, a
+#     site can neither send SQL to them nor supply the file.
+#   - Python's _sqlite3: nothing in site-packages or in cookieradar imports it.
+#   - liblastlog2, for login records: nothing logs in to the container.
+# The image ships no SQLite database.
+# ─────────────────────────────────────────────────────────────────────────────
 
 [[exception]]
 id = "CVE-2026-119373"
 source = "Trivy"
 where = "sqlite3 3.46.1-7+deb13u2 (libsqlite3-0), python slim-trixie base image"
 why = """
-SQLite before 3.54.0: an FTS5 heap buffer overflow in fts5MergeRowidLists() (OSV, 2026-11-02). Debian fixed it in sid (3.54.1-1) and marked it no-dsa for \
-trixie, "Minor issue" (security tracker, 2026-11-09): no trixie update will come, \
-so the +deb13u2 in the image keeps it. \
-Docker Scout reports it too (below).
+SQLite before 3.54.0: an FTS5 heap buffer overflow in fts5MergeRowidLists(), \
+reached by a prefix MATCH query on a detail=none table.
 
-libsqlite3-0 is in the image as a dependency of util-linux (liblastlog2-2) and of \
-Python's own sqlite3 module; no module of cookieradar imports sqlite3 (its source tree, \
-checked on 2026-11-02). Accepted on that ground, not on waiting for \
-Debian: the review date is when to look for a base image with a fixed sqlite3.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 3.54.1-1 \
+(Debian bug 1152790). Present and not reached: a scan loads the library, \
+through NSS, and NSS uses no FTS5. The measurements are at the head of this \
+block.
 """
-review_by = "2026-12-31"
-
-# ─────────────────────────────────────────────────────────────────────────────
-# sqlite3 as Docker Scout reports it on main, from 2026-11-02: three of the
-# eleven issues the Debian package tracker lists as open in trixie and sid.
-# The maintainer decided on 2026-11-02 that the sqlite3 findings wait for
-# Debian, on every Radar (apkradar#55 first).
-# ─────────────────────────────────────────────────────────────────────────────
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-119374"
 source = "Trivy"
 where = "sqlite3 3.46.1-7+deb13u2 (libsqlite3-0), python slim-trixie base image"
 why = """
-SQLite before 3.54.0: an FTS5 heap buffer overflow in fts5DoSecureDelete() (OSV, 2026-11-02). Debian fixed it in sid (3.54.1-1) and marked it no-dsa for \
-trixie, "Minor issue" (security tracker, 2026-11-09): no trixie update will come, \
-so the +deb13u2 in the image keeps it. \
-Docker Scout reports it too (below).
+SQLite before 3.54.0: an FTS5 heap buffer overflow in fts5DoSecureDelete(), \
+reached by a delete in a database file with a corrupted FTS5 index.
 
-libsqlite3-0 is in the image as a dependency of util-linux (liblastlog2-2) and of \
-Python's own sqlite3 module; no module of cookieradar imports sqlite3 (its source tree, \
-checked on 2026-11-02). Accepted on that ground, not on waiting for \
-Debian: the review date is when to look for a base image with a fixed sqlite3.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 3.54.1-1 \
+(Debian bug 1152790). Present and not reached: a scan loads the library, \
+through NSS, and NSS uses no FTS5. The measurements are at the head of this \
+block.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-119379"
 source = "Trivy"
 where = "sqlite3 3.46.1-7+deb13u2 (libsqlite3-0), python slim-trixie base image"
 why = """
-SQLite before 3.54.0: a heap buffer overflow in the Session Extension, sessionUpdateFind() (OSV, 2026-11-02). Debian fixed it in sid (3.54.1-1) and marked it no-dsa for \
-trixie, "Minor issue" (security tracker, 2026-11-09): no trixie update will come, \
-so the +deb13u2 in the image keeps it. \
-Docker Scout reports it too (below).
+SQLite before 3.54.0: a heap buffer overflow in the Session Extension, \
+sessionUpdateFind(), reached by applying a crafted changeset.
 
-libsqlite3-0 is in the image as a dependency of util-linux (liblastlog2-2) and of \
-Python's own sqlite3 module; no module of cookieradar imports sqlite3 (its source tree, \
-checked on 2026-11-02). Accepted on that ground, not on waiting for \
-Debian: the review date is when to look for a base image with a fixed sqlite3.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 3.54.1-1 \
+(Debian bug 1152790). Present and not reached: a scan loads the library, \
+through NSS, and NSS calls no function of the Session Extension; neither does \
+any other program that uses this library. The measurements are at the head of \
+this block.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-119373"
 source = "Docker Scout"
 where = "sqlite3 3.46.1-7+deb13u2 (libsqlite3-0), python slim-trixie base image"
 why = """
-SQLite before 3.54.0: an FTS5 heap buffer overflow in fts5MergeRowidLists() (OSV, 2026-11-02). Debian fixed it in sid (3.54.1-1) and marked it no-dsa for \
-trixie, "Minor issue" (security tracker, 2026-11-09): no trixie update will come, \
-so the +deb13u2 in the image keeps it. \
-The flaw recorded above under Trivy, reported by the other scanner.
+SQLite before 3.54.0: an FTS5 heap buffer overflow in fts5MergeRowidLists(), \
+reached by a prefix MATCH query on a detail=none table.
 
-libsqlite3-0 is in the image as a dependency of util-linux (liblastlog2-2) and of \
-Python's own sqlite3 module; no module of cookieradar imports sqlite3 (its source tree, \
-checked on 2026-11-02). Accepted on that ground, not on waiting for \
-Debian: the review date is when to look for a base image with a fixed sqlite3.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 3.54.1-1 \
+(Debian bug 1152790). Present and not reached: a scan loads the library, \
+through NSS, and NSS uses no FTS5. The measurements are at the head of this \
+block.
+
+Docker Scout does not report it at the moment, so the gate lists the entry as \
+settled. It is kept: libsqlite3-0 3.46.1-7+deb13u2 is still in the image, and \
+Debian still lists it for trixie.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-119374"
 source = "Docker Scout"
 where = "sqlite3 3.46.1-7+deb13u2 (libsqlite3-0), python slim-trixie base image"
 why = """
-SQLite before 3.54.0: an FTS5 heap buffer overflow in fts5DoSecureDelete() (OSV, 2026-11-02). Debian fixed it in sid (3.54.1-1) and marked it no-dsa for \
-trixie, "Minor issue" (security tracker, 2026-11-09): no trixie update will come, \
-so the +deb13u2 in the image keeps it. \
-The flaw recorded above under Trivy, reported by the other scanner.
+SQLite before 3.54.0: an FTS5 heap buffer overflow in fts5DoSecureDelete(), \
+reached by a delete in a database file with a corrupted FTS5 index.
 
-libsqlite3-0 is in the image as a dependency of util-linux (liblastlog2-2) and of \
-Python's own sqlite3 module; no module of cookieradar imports sqlite3 (its source tree, \
-checked on 2026-11-02). Accepted on that ground, not on waiting for \
-Debian: the review date is when to look for a base image with a fixed sqlite3.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 3.54.1-1 \
+(Debian bug 1152790). Present and not reached: a scan loads the library, \
+through NSS, and NSS uses no FTS5. The measurements are at the head of this \
+block.
+
+Docker Scout does not report it at the moment, so the gate lists the entry as \
+settled. It is kept: libsqlite3-0 3.46.1-7+deb13u2 is still in the image, and \
+Debian still lists it for trixie.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-119379"
 source = "Docker Scout"
 where = "sqlite3 3.46.1-7+deb13u2 (libsqlite3-0), python slim-trixie base image"
 why = """
-SQLite before 3.54.0: a heap buffer overflow in the Session Extension, sessionUpdateFind() (OSV, 2026-11-02). Debian fixed it in sid (3.54.1-1) and marked it no-dsa for \
-trixie, "Minor issue" (security tracker, 2026-11-09): no trixie update will come, \
-so the +deb13u2 in the image keeps it. \
-The flaw recorded above under Trivy, reported by the other scanner.
+SQLite before 3.54.0: a heap buffer overflow in the Session Extension, \
+sessionUpdateFind(), reached by applying a crafted changeset.
 
-libsqlite3-0 is in the image as a dependency of util-linux (liblastlog2-2) and of \
-Python's own sqlite3 module; no module of cookieradar imports sqlite3 (its source tree, \
-checked on 2026-11-02). Accepted on that ground, not on waiting for \
-Debian: the review date is when to look for a base image with a fixed sqlite3.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", fixed in sid and forky at 3.54.1-1 \
+(Debian bug 1152790). Present and not reached: a scan loads the library, \
+through NSS, and NSS calls no function of the Session Extension; neither does \
+any other program that uses this library. The measurements are at the head of \
+this block.
+
+Docker Scout does not report it at the moment, so the gate lists the entry as \
+settled. It is kept: libsqlite3-0 3.46.1-7+deb13u2 is still in the image, and \
+Debian still lists it for trixie.
 """
-review_by = "2026-12-31"
-
-# ─────────────────────────────────────────────────────────────────────────────
-# sqlite3, from 2026-12-19: two FTS5 overflows Debian has not fixed or triaged
-# anywhere. Unlike the entries above, the library is the vulnerable part and
-# it is installed: these rest on nothing in the image reaching FTS5.
-# ─────────────────────────────────────────────────────────────────────────────
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-154739"
@@ -1427,46 +1386,31 @@ source = "Trivy"
 where = "sqlite3 3.46.1-7+deb13u2 (libsqlite3-0), python slim-trixie base image"
 why = """
 SQLite through 3.55.0: an FTS5 heap buffer overflow in fts5ExprNearIsMatch(), \
-reached by a NEAR query on an FTS5 table built with pgsz=65536 by someone who can \
-run SQL (Trivy alert #398, 2026-12-19). Debian lists it as vulnerable in every \
-suite, sid's 3.55.0-1 included, with no fix and no triage yet (security tracker and \
-bug 1158108, read on 2026-12-19). Docker Scout reports it too (below).
+reached by a NEAR query on an FTS5 table built with pgsz=65536 by someone who \
+can run SQL.
 
-Measured in the `latest` image (v2026.49, sha256:9a3325fa6481) on amd64 and arm64, \
-four files load libsqlite3.so.0. Python's _sqlite3 module: nothing in site-packages \
-or in cookieradar imports sqlite3. liblastlog2, a login-records library: nothing \
-logs in to the container. libsqlite3 itself. libsoftokn3, the NSS key store that \
-Playwright's Chromium loads: it runs only NSS's own statements on the cert9.db and \
-key4.db the browser creates in its profile, the library holds no FTS5, MATCH or \
-NEAR, and no page can send SQL to it. No database ships in the image. Accepted on \
-that ground: the vulnerable code is present and not reached. The review date is when \
-to look for a fixed sqlite3.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", no fix in any suite (Debian bug \
+1158108). Present and not reached: a scan loads the library, through NSS, and \
+NSS uses no FTS5. The measurements are at the head of this block.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-154740"
 source = "Trivy"
 where = "sqlite3 3.46.1-7+deb13u2 (libsqlite3-0), python slim-trixie base image"
 why = """
-SQLite through 3.55.0: an FTS5 heap buffer overflow in fts5MergePrefixLists(), \
-reached by a prefix MATCH query on a crafted FTS5 index, from SQL the attacker runs \
-or a database file they supply (Trivy alert #399, 2026-12-19). Debian lists it as \
-vulnerable in every suite, sid's 3.55.0-1 included, with no fix and no triage yet \
-(security tracker and bug 1158108, read on 2026-12-19). Docker Scout reports it too \
-(below).
+SQLite through 3.55.0: an FTS5 heap buffer overflow in \
+fts5MergePrefixLists(), reached by a prefix MATCH query on a crafted FTS5 \
+index, from SQL the attacker runs or a database file they supply.
 
-Measured in the `latest` image (v2026.49, sha256:9a3325fa6481) on amd64 and arm64, \
-four files load libsqlite3.so.0. Python's _sqlite3 module: nothing in site-packages \
-or in cookieradar imports sqlite3. liblastlog2, a login-records library: nothing \
-logs in to the container. libsqlite3 itself. libsoftokn3, the NSS key store that \
-Playwright's Chromium loads: it runs only NSS's own statements on the cert9.db and \
-key4.db the browser creates in its profile, the library holds no FTS5, MATCH or \
-NEAR, and no page can send SQL to it. No database ships in the image. Accepted on \
-that ground: the vulnerable code is present and not reached. The review date is when \
-to look for a fixed sqlite3.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", no fix in any suite (Debian bug \
+1158108). Present and not reached: a scan loads the library, through NSS, and \
+NSS uses no FTS5. The measurements are at the head of this block.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-154739"
@@ -1474,443 +1418,72 @@ source = "Docker Scout"
 where = "sqlite3 3.46.1-7+deb13u2 (libsqlite3-0), python slim-trixie base image"
 why = """
 SQLite through 3.55.0: an FTS5 heap buffer overflow in fts5ExprNearIsMatch(), \
-reached by a NEAR query on an FTS5 table built with pgsz=65536 by someone who can \
-run SQL (Docker Scout alert #395, 2026-12-19). Debian lists it as vulnerable in \
-every suite, sid's 3.55.0-1 included, with no fix and no triage yet (security \
-tracker and bug 1158108, read on 2026-12-19). The flaw recorded above under Trivy, \
-reported by the other scanner.
+reached by a NEAR query on an FTS5 table built with pgsz=65536 by someone who \
+can run SQL.
 
-Measured in the `latest` image (v2026.49, sha256:9a3325fa6481) on amd64 and arm64, \
-four files load libsqlite3.so.0. Python's _sqlite3 module: nothing in site-packages \
-or in cookieradar imports sqlite3. liblastlog2, a login-records library: nothing \
-logs in to the container. libsqlite3 itself. libsoftokn3, the NSS key store that \
-Playwright's Chromium loads: it runs only NSS's own statements on the cert9.db and \
-key4.db the browser creates in its profile, the library holds no FTS5, MATCH or \
-NEAR, and no page can send SQL to it. No database ships in the image. Accepted on \
-that ground: the vulnerable code is present and not reached. The review date is when \
-to look for a fixed sqlite3.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", no fix in any suite (Debian bug \
+1158108). Present and not reached: a scan loads the library, through NSS, and \
+NSS uses no FTS5. The measurements are at the head of this block.
+
+Docker Scout does not report it at the moment, so the gate lists the entry as \
+settled. It is kept: libsqlite3-0 3.46.1-7+deb13u2 is still in the image, and \
+Debian still lists it for trixie.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 [[exception]]
 id = "CVE-2026-154740"
 source = "Docker Scout"
 where = "sqlite3 3.46.1-7+deb13u2 (libsqlite3-0), python slim-trixie base image"
 why = """
-SQLite through 3.55.0: an FTS5 heap buffer overflow in fts5MergePrefixLists(), \
-reached by a prefix MATCH query on a crafted FTS5 index, from SQL the attacker runs \
-or a database file they supply (Docker Scout alert #396, 2026-12-19). Debian lists \
-it as vulnerable in every suite, sid's 3.55.0-1 included, with no fix and no triage \
-yet (security tracker and bug 1158108, read on 2026-12-19). The flaw recorded above \
-under Trivy, reported by the other scanner.
+SQLite through 3.55.0: an FTS5 heap buffer overflow in \
+fts5MergePrefixLists(), reached by a prefix MATCH query on a crafted FTS5 \
+index, from SQL the attacker runs or a database file they supply.
 
-Measured in the `latest` image (v2026.49, sha256:9a3325fa6481) on amd64 and arm64, \
-four files load libsqlite3.so.0. Python's _sqlite3 module: nothing in site-packages \
-or in cookieradar imports sqlite3. liblastlog2, a login-records library: nothing \
-logs in to the container. libsqlite3 itself. libsoftokn3, the NSS key store that \
-Playwright's Chromium loads: it runs only NSS's own statements on the cert9.db and \
-key4.db the browser creates in its profile, the library holds no FTS5, MATCH or \
-NEAR, and no page can send SQL to it. No database ships in the image. Accepted on \
-that ground: the vulnerable code is present and not reached. The review date is when \
-to look for a fixed sqlite3.
+Reviewed on 2026-12-28, measured that day (see the head of this file). \
+Debian: no-dsa for trixie, "Minor issue", no fix in any suite (Debian bug \
+1158108). Present and not reached: a scan loads the library, through NSS, and \
+NSS uses no FTS5. The measurements are at the head of this block.
+
+Docker Scout does not report it at the moment, so the gate lists the entry as \
+settled. It is kept: libsqlite3-0 3.46.1-7+deb13u2 is still in the image, and \
+Debian still lists it for trixie.
 """
-review_by = "2026-12-31"
+review_by = "2027-01-31"
 
 # ─────────────────────────────────────────────────────────────────────────────
-# MIT krb5, from 2026-11-13: fourteen of the CVEs of MIT's 2026-11-09 announcement
-# (kerberos-announce 2026q4/000212), fixed upstream in krb5 1.22.3. Debian has
-# no fix in any release, sid included (Debian bug 1153598). Trivy reports each
-# CVE on all four binary packages of the source: libgssapi-krb5-2, libkrb5-3,
-# libk5crypto3, libkrb5support0.
+# The Node.js inside Playwright's wheel, driver/node: the runtime of Playwright's
+# driver, which the wheel carries as a binary. Docker Scout reported four High
+# flaws in it on 2026-12-14 and a Critical one on 2026-12-19. In this image Node
+# does start, at every scan. The functions with the flaw in CVE-2026-143943 and
+# CVE-2026-143945 are called, and those two entries say what they are given; those
+# of the other three are not called.
 #
-# Measured on 2026-11-13 in the image built from this Dockerfile, reading the
-# ELF files' DT_NEEDED entries, `dpkg -l` and `apt-cache rdepends --installed`:
-# the only package depending on libgssapi-krb5-2 is libcups2t64. chrome-headless-
-# shell, which every audit runs, declares neither libcups nor any krb5 library;
-# its file names libgssapi_krb5.so, the library Chromium loads to answer an HTTP
-# Negotiate challenge. The full chrome binary declares libcups.so.2, which
-# declares libgssapi_krb5.so.2; it is what --no-headless starts, and the image
-# has no display for it since xvfb was removed (tests/test_docker_xserver.py).
-# The image has no /etc/krb5.conf and no credential cache.
+# Which Playwright carries which Node, read from the version string inside
+# driver/node of the manylinux wheels on PyPI:
 #
-# The maintainer decided on 2026-11-13 that these wait for Debian, the X.Org
-# findings of the same day being fixed by removing the X server instead. The
-# dates are short because a fix exists upstream.
-# ─────────────────────────────────────────────────────────────────────────────
-
-[[exception]]
-id = "CVE-2026-71199"
-source = "Trivy"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-MIT krb5 before 1.22.3: CAMMAC verifiers were validated without checking for \
-unkeyed checksums (MIT announcement, 2026-11-09). Validating a CAMMAC is the \
-work of whoever accepts a ticket, a KDC or an application server; nothing in \
-the image accepts Kerberos tickets, and Chromium only ever initiates. No fix \
-in Debian, sid included (bug 1153598, read on 2026-11-13).
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-118380"
-source = "Trivy"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-MIT krb5 before 1.22.3: libgssrpc's RPCSEC_GSS handling used the unverified \
-service type sent during authentication (MIT announcement, 2026-11-09). The \
-flaw is in libgssrpc, and libgssrpc4 is not installed: Trivy reports it on \
-the four krb5 libraries the image does carry because they share its source \
-package (`dpkg -l`, 2026-11-13). No fix in Debian, sid included (bug 1153598).
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-71200"
-source = "Trivy"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-MIT krb5 before 1.22.3: one of a group of null pointer dereferences, read \
-overruns, unbounded allocations and leaks that MIT lists as denial of \
-service against the KDC, kadmind, application servers or client programs, \
-without mapping each CVE to one of them (announcement, 2026-11-09). The client \
-here is chrome-headless-shell, which loads libgssapi_krb5 only to answer an \
-HTTP Negotiate challenge, with no krb5.conf and no credential cache in the \
-image: the worst MIT describes is an audit of a hostile site that crashes or \
-runs out of memory. No fix in Debian, sid included (bug 1153598).
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-107364"
-source = "Trivy"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-MIT krb5 before 1.22.3: one of a group of null pointer dereferences, read \
-overruns, unbounded allocations and leaks that MIT lists as denial of \
-service against the KDC, kadmind, application servers or client programs, \
-without mapping each CVE to one of them (announcement, 2026-11-09). The client \
-here is chrome-headless-shell, which loads libgssapi_krb5 only to answer an \
-HTTP Negotiate challenge, with no krb5.conf and no credential cache in the \
-image: the worst MIT describes is an audit of a hostile site that crashes or \
-runs out of memory. No fix in Debian, sid included (bug 1153598).
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-112315"
-source = "Trivy"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-MIT krb5 before 1.22.3: one of a group of null pointer dereferences, read \
-overruns, unbounded allocations and leaks that MIT lists as denial of \
-service against the KDC, kadmind, application servers or client programs, \
-without mapping each CVE to one of them (announcement, 2026-11-09). The client \
-here is chrome-headless-shell, which loads libgssapi_krb5 only to answer an \
-HTTP Negotiate challenge, with no krb5.conf and no credential cache in the \
-image: the worst MIT describes is an audit of a hostile site that crashes or \
-runs out of memory. No fix in Debian, sid included (bug 1153598).
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-112316"
-source = "Trivy"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-MIT krb5 before 1.22.3: one of a group of null pointer dereferences, read \
-overruns, unbounded allocations and leaks that MIT lists as denial of \
-service against the KDC, kadmind, application servers or client programs, \
-without mapping each CVE to one of them (announcement, 2026-11-09). The client \
-here is chrome-headless-shell, which loads libgssapi_krb5 only to answer an \
-HTTP Negotiate challenge, with no krb5.conf and no credential cache in the \
-image: the worst MIT describes is an audit of a hostile site that crashes or \
-runs out of memory. No fix in Debian, sid included (bug 1153598).
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-112317"
-source = "Trivy"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-MIT krb5 before 1.22.3: one of a group of null pointer dereferences, read \
-overruns, unbounded allocations and leaks that MIT lists as denial of \
-service against the KDC, kadmind, application servers or client programs, \
-without mapping each CVE to one of them (announcement, 2026-11-09). The client \
-here is chrome-headless-shell, which loads libgssapi_krb5 only to answer an \
-HTTP Negotiate challenge, with no krb5.conf and no credential cache in the \
-image: the worst MIT describes is an audit of a hostile site that crashes or \
-runs out of memory. No fix in Debian, sid included (bug 1153598).
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-112318"
-source = "Trivy"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-MIT krb5 before 1.22.3: one of a group of null pointer dereferences, read \
-overruns, unbounded allocations and leaks that MIT lists as denial of \
-service against the KDC, kadmind, application servers or client programs, \
-without mapping each CVE to one of them (announcement, 2026-11-09). The client \
-here is chrome-headless-shell, which loads libgssapi_krb5 only to answer an \
-HTTP Negotiate challenge, with no krb5.conf and no credential cache in the \
-image: the worst MIT describes is an audit of a hostile site that crashes or \
-runs out of memory. No fix in Debian, sid included (bug 1153598).
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-112319"
-source = "Trivy"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-MIT krb5 before 1.22.3: one of a group of null pointer dereferences, read \
-overruns, unbounded allocations and leaks that MIT lists as denial of \
-service against the KDC, kadmind, application servers or client programs, \
-without mapping each CVE to one of them (announcement, 2026-11-09). The client \
-here is chrome-headless-shell, which loads libgssapi_krb5 only to answer an \
-HTTP Negotiate challenge, with no krb5.conf and no credential cache in the \
-image: the worst MIT describes is an audit of a hostile site that crashes or \
-runs out of memory. No fix in Debian, sid included (bug 1153598).
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-112320"
-source = "Trivy"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-MIT krb5 before 1.22.3: one of a group of null pointer dereferences, read \
-overruns, unbounded allocations and leaks that MIT lists as denial of \
-service against the KDC, kadmind, application servers or client programs, \
-without mapping each CVE to one of them (announcement, 2026-11-09). The client \
-here is chrome-headless-shell, which loads libgssapi_krb5 only to answer an \
-HTTP Negotiate challenge, with no krb5.conf and no credential cache in the \
-image: the worst MIT describes is an audit of a hostile site that crashes or \
-runs out of memory. No fix in Debian, sid included (bug 1153598).
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-112321"
-source = "Trivy"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-MIT krb5 before 1.22.3: one of a group of null pointer dereferences, read \
-overruns, unbounded allocations and leaks that MIT lists as denial of \
-service against the KDC, kadmind, application servers or client programs, \
-without mapping each CVE to one of them (announcement, 2026-11-09). The client \
-here is chrome-headless-shell, which loads libgssapi_krb5 only to answer an \
-HTTP Negotiate challenge, with no krb5.conf and no credential cache in the \
-image: the worst MIT describes is an audit of a hostile site that crashes or \
-runs out of memory. No fix in Debian, sid included (bug 1153598).
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-119079"
-source = "Trivy"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-MIT krb5 before 1.22.3: one of a group of null pointer dereferences, read \
-overruns, unbounded allocations and leaks that MIT lists as denial of \
-service against the KDC, kadmind, application servers or client programs, \
-without mapping each CVE to one of them (announcement, 2026-11-09). The client \
-here is chrome-headless-shell, which loads libgssapi_krb5 only to answer an \
-HTTP Negotiate challenge, with no krb5.conf and no credential cache in the \
-image: the worst MIT describes is an audit of a hostile site that crashes or \
-runs out of memory. No fix in Debian, sid included (bug 1153598).
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-112322"
-source = "Trivy"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-MIT krb5 before 1.22.3: the AUTH_GSSAPI flavor of libgssrpc's GSSAPI \
-acceptor, the server side, which 1.22.3 disables by default (announcement, \
-2026-11-09). libgssrpc4 is not installed: Trivy reports it on the four \
-krb5 libraries the image does carry because they share its source package \
-(`dpkg -l`, 2026-11-13). No fix in Debian, sid included (bug 1153598).
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-112323"
-source = "Trivy"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-MIT krb5 before 1.22.3: the AUTH_GSSAPI flavor of libgssrpc's GSSAPI \
-acceptor, the server side, which 1.22.3 disables by default (announcement, \
-2026-11-09); MIT also lists it in its denial-of-service group. libgssrpc4 is not installed: Trivy reports it on the four \
-krb5 libraries the image does carry because they share its source package \
-(`dpkg -l`, 2026-11-13). No fix in Debian, sid included (bug 1153598).
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-# ─────────────────────────────────────────────────────────────────────────────
-# The krb5 CVEs as Docker Scout reports them on the published image, from
-# 2026-11-13, the day after the Trivy entries above: the same package at the
-# same version. CVE-2026-112314 is reported by Scout alone.
-# ─────────────────────────────────────────────────────────────────────────────
-
-[[exception]]
-id = "CVE-2026-112314"
-source = "Docker Scout"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-MIT krb5 before 1.22.3: one of a group of null pointer dereferences, read \
-overruns, unbounded allocations and leaks that MIT lists as denial of \
-service against the KDC, kadmind, application servers or client programs, \
-without mapping each CVE to one of them (announcement, 2026-11-09). Docker \
-Scout reports it and Trivy does not. The client here is chrome-headless-shell, \
-which loads libgssapi_krb5 only to answer an HTTP Negotiate challenge, with no \
-krb5.conf and no credential cache in the image (measured on 2026-11-13, see \
-the krb5 block): the worst MIT describes is an audit of a hostile site that \
-crashes or runs out of memory. No fix in Debian, sid included (bug 1153598).
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-112320"
-source = "Docker Scout"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-The flaw recorded under Trivy in the krb5 block, reported by Docker Scout on \
-the published image; the measurement is there.
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-112321"
-source = "Docker Scout"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-The flaw recorded under Trivy in the krb5 block, reported by Docker Scout on \
-the published image; the measurement is there.
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-112322"
-source = "Docker Scout"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-The flaw recorded under Trivy in the krb5 block, reported by Docker Scout on \
-the published image; the measurement is there.
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-112323"
-source = "Docker Scout"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-The flaw recorded under Trivy in the krb5 block, reported by Docker Scout on \
-the published image; the measurement is there.
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-[[exception]]
-id = "CVE-2026-119079"
-source = "Docker Scout"
-where = "krb5 1.21.3-5+deb13u1 (libgssapi-krb5-2, libkrb5-3, libk5crypto3, libkrb5support0), via libcups and Chromium's HTTP Negotiate"
-why = """
-The flaw recorded under Trivy in the krb5 block, reported by Docker Scout on \
-the published image; the measurement is there.
-
-Reviewed 2026-11-17: unfixed in every Debian suite, sid included (Debian bug \
-1153598); nothing to rebuild for.
-"""
-review_by = "2026-12-31"
-
-# ─────────────────────────────────────────────────────────────────────────────
-# The Node.js inside Playwright's wheel. Docker Scout reported four High flaws on
-# 2026-12-14 against pkg:generic/node@26.13.1 at
-# site-packages/playwright/driver/node: the runtime of Playwright's driver, which
-# the wheel carries as a binary. Node 26.15.0 (security release of 2026-12-09)
-# fixes all four.
+#   playwright 1.65.2 (the v2026.49 image)   Node 26.13.1   five flaws
+#   playwright 1.65.3 (uv.lock, 2026-12-28)  Node 26.14.0   five flaws
+#   playwright 1.66.0 (PyPI 2026-12-10)      Node 26.15.0   CVE-2026-143945 only
+#   playwright 1.66.1 (PyPI 2026-12-18)      Node 26.15.1   none of the five
 #
-# Which Playwright carries which Node, read on 2026-12-15 from the version string
-# inside driver/node of each manylinux x86_64 wheel on PyPI:
+# What ends these entries is an image with 1.66.1. The fourteen days every
+# dependency waits here (uv `exclude-newer`, Renovate `minimumReleaseAge`) admit it
+# from 2027-01-01. The image takes the lock of a release, and the next one is due
+# on 2027-01-12: the review date is three days after it. 1.66.0 would leave the
+# Critical one open, and before that release it would not change the image either.
 #
-#   playwright 1.65.2 (uv.lock, the image)   Node 26.13.1   affected
-#   playwright 1.65.3 (PyPI 2026-12-01)      Node 26.14.0   affected
-#   playwright 1.66.0 (PyPI 2026-12-10)      Node 26.15.0   fixed
-#
-# So the fix exists and is held back only by the fourteen days every dependency
-# waits here (uv `exclude-newer`, Renovate `minimumReleaseAge`): 1.66.0 may enter
-# the lock from 2026-12-24. That is the review date, and the entries go with the
-# update, not by moving the date.
-#
-# Why waiting is acceptable: the four flaws are in Node's HTTP/2, TLS and PEM
-# parsing, and the driver does no networking while cookieradar runs. scanner.py
-# starts a local Chromium (`chromium.launch`), talks to it over a pipe and opens
-# contexts with `new_context`; it uses no APIRequestContext, `route.fetch`,
-# `connect`/`connect_over_cdp`, proxy or client certificate, the features that
-# would make the driver itself speak HTTP or TLS. Every page cookieradar audits
-# is fetched by Chromium's own network stack, not by Node. Node speaks TLS only
-# at build time, when `playwright install chromium` downloads the browser from
-# Playwright's CDN on the CI runner.
+# What Node does during a scan, recorded inside the driver on amd64 (2026-12-25,
+# v2026.49 image), with every function below seen by the recorder in a control:
+#   - code of v2026.49: no network at all. Chromium fetches the pages, and Node
+#     talks to it over a pipe.
+#   - main at 2b9aecb: one more request, by Node, when the site answers the browser
+#     with an error (`plain_status` in scanner.py). Node is then an HTTP or TLS
+#     client of the audited site. It starts no server, opens no HTTP/2 connection
+#     and parses no public key.
+# On arm64 (2026-12-28) that request was made on its own, with the same result; the
+# driver's JavaScript is the same, file by file.
 #
 # `path` scopes the entries to this one binary: a Node anywhere else in the
 # image would still fail the build.
@@ -1923,11 +1496,13 @@ path = "/usr/local/lib/python3.14/site-packages/playwright/driver/node"
 where = "Node.js 26.13.1 bundled in playwright 1.65.2 (driver/node)"
 why = """
 http2: a FileHandle could be released during in-flight reads (Node 26.15.0, \
-High). Not reached: the driver serves and fetches no HTTP/2 while cookieradar \
-runs; Chromium does the page traffic. Fixed in playwright 1.66.0, which the \
-fourteen-day rule admits from 2026-12-24; the measurement is in the block above.
+High).
+
+Reviewed on 2026-12-28, measured that day (see the head of this file). Not \
+reached: Node serves no HTTP/2 and opens no HTTP/2 connection during a scan. \
+The measurement is in the block above.
 """
-review_by = "2026-12-24"
+review_by = "2027-01-15"
 
 [[exception]]
 id = "CVE-2026-143942"
@@ -1935,12 +1510,15 @@ source = "Docker Scout"
 path = "/usr/local/lib/python3.14/site-packages/playwright/driver/node"
 where = "Node.js 26.13.1 bundled in playwright 1.65.2 (driver/node)"
 why = """
-tls: `authorized` was not reset on renegotiation (Node 26.15.0, High). Not \
-reached: the driver opens no TLS connection while cookieradar runs; Chromium \
-does the page traffic. Fixed in playwright 1.66.0, which the fourteen-day rule \
-admits from 2026-12-24; the measurement is in the block above.
+tls: `authorized` was not reset on renegotiation (Node 26.15.0, High). The \
+flaw is in the server side of a TLS connection (onServerSocketSecure), where \
+a server checks its clients' certificates.
+
+Reviewed on 2026-12-28, measured that day (see the head of this file). Not \
+reached: Node starts no TLS server during a scan; its one connection is a \
+client's. The measurement is in the block above.
 """
-review_by = "2026-12-24"
+review_by = "2027-01-15"
 
 [[exception]]
 id = "CVE-2026-143943"
@@ -1948,12 +1526,19 @@ source = "Docker Scout"
 path = "/usr/local/lib/python3.14/site-packages/playwright/driver/node"
 where = "Node.js 26.13.1 bundled in playwright 1.65.2 (driver/node)"
 why = """
-tls: bracketed IPv6 server identities were mishandled (Node 26.15.0, High). \
-Not reached: the driver checks no server identity while cookieradar runs; \
-Chromium does the page traffic. Fixed in playwright 1.66.0, which the \
-fourteen-day rule admits from 2026-12-24; the measurement is in the block above.
+tls: bracketed IPv6 server identities were mishandled (Node 26.15.0, High): a \
+certificate with a DNS name such as "[::1]" was accepted for that address.
+
+Reviewed on 2026-12-28, measured that day (see the head of this file). The \
+function with the flaw, tls.checkServerIdentity(), is called: with the code \
+of main, Node opens a TLS connection of its own to an audited site that \
+answers the browser with an error, and checks its certificate. What stops the \
+flaw is what the function is given. Playwright passes the address without the \
+brackets, and the flaw needs them. A certificate that names "[::1]" was \
+refused, and one with the IP address was accepted, on amd64 and arm64. The \
+measurement is in the block above.
 """
-review_by = "2026-12-24"
+review_by = "2027-01-15"
 
 [[exception]]
 id = "CVE-2026-143948"
@@ -1962,24 +1547,14 @@ path = "/usr/local/lib/python3.14/site-packages/playwright/driver/node"
 where = "Node.js 26.13.1 bundled in playwright 1.65.2 (driver/node)"
 why = """
 crypto: parsing a public PEM could prompt for a passphrase (Node 26.15.0, \
-High). Not reached: cookieradar passes the driver no key or certificate (no \
-client certificates, no HTTPS from the driver). Fixed in playwright 1.66.0, \
-which the fourteen-day rule admits from 2026-12-24; the measurement is in the \
-block above.
-"""
-review_by = "2026-12-24"
+High).
 
-# ─────────────────────────────────────────────────────────────────────────────
-# A fifth Node flaw, Critical, reported by Docker Scout on 2026-12-19 against
-# the same binary. Node 26.15.0 does not fix it; 26.15.1 (2026-12-17) does:
-#
-#   playwright 1.66.0 (PyPI 2026-12-10)      Node 26.15.0   affected
-#   playwright 1.66.1 (PyPI 2026-12-18)      Node 26.15.1   fixed
-#
-# read the same way, from the version string inside driver/node of each
-# manylinux x86_64 wheel. 1.66.0 still goes in on 2026-12-24 for the four
-# above; 1.66.1 may enter the lock from 2027-01-01, the review date below.
-# ─────────────────────────────────────────────────────────────────────────────
+Reviewed on 2026-12-28, measured that day (see the head of this file). Not \
+reached: during a scan Node calls none of the functions that parse a public \
+key, and cookieradar gives the driver no key or certificate. The measurement \
+is in the block above.
+"""
+review_by = "2027-01-15"
 
 [[exception]]
 id = "CVE-2026-143945"
@@ -1988,21 +1563,29 @@ path = "/usr/local/lib/python3.14/site-packages/playwright/driver/node"
 where = "Node.js 26.13.1 bundled in playwright 1.65.2 (driver/node)"
 why = """
 V8's JSON.parse() corrupts memory when it rejects certain deeply nested, \
-malformed documents (Node 26.15.1, Critical, CVSS 3.0 9.8 from the OpenJS CNA; \
-CWE-416). The attacker has to choose the malformed text that reaches \
-JSON.parse(); well-formed JSON does not trigger it.
+malformed documents (Node 26.0.0 to 26.15.0, fixed in 26.15.1; Critical, CVSS \
+3.0 9.8 from the OpenJS CNA; CWE-416). The attacker has to choose the \
+malformed text that reaches JSON.parse(); well-formed JSON does not trigger \
+it.
 
-Not reached, from the driver's code (playwright-core 1.65.1 in the wheel, read \
-from the image on 2026-12-19). On cookieradar's path JSON.parse() reads only \
-JSON that a program wrote: Chromium's CDP messages over the pipe, the Python \
-client's json.dumps on stdin, Playwright's own JSON.stringify in its isolated \
-world, and selectors built from cookieradar's constants. The one call that \
-takes text a page chooses is PageBinding.dispatch, behind the \
-__playwright__binding__ binding; Playwright adds that binding only for \
-expose_binding, expose_function, route_web_socket, the recorder or WebAuthn \
-credentials in storage_state, and cookieradar uses none of them. Using one \
-would make this reachable and end this entry. Malformed CDP would take a \
-compromised Chromium first, a second flaw to chain. Fixed in playwright \
-1.66.1, which the fourteen-day rule admits from 2027-01-01.
+Reviewed on 2026-12-28, measured that day (see the head of this file). Node \
+does start here, and it calls JSON.parse() all through a scan. What stops the \
+flaw is that no text the site chose reaches it as JSON: the JSON comes from \
+Chromium, from the Python client or from Playwright itself, and what a site \
+chooses is only a string inside it. A test site put malformed JSON, 300 \
+levels deep, in its title, text, console, errors, dialogs, cookies, headers, \
+addresses, messages and in its answer to Node itself. In two scans Node \
+called JSON.parse() about 1,950 times and refused nothing, with the code of \
+v2026.49, with main, and with main on playwright 1.65.3. The counter does see \
+a refusal: with expose_binding, the page's text reached JSON.parse() and was \
+refused.
+
+That is the condition of this entry. The one call that takes text a page \
+chooses is PageBinding.dispatch, behind a binding that Playwright adds only \
+for expose_binding, expose_function, route_web_socket, the recorder or \
+WebAuthn credentials in storage_state. cookieradar uses none of them; using \
+one would make this reachable and end the entry. A page's own JSON.parse() \
+runs in Chromium 159.0.8154.6, whose V8 already has the fix (v8 commit \
+c00d450dc609).
 """
-review_by = "2027-01-01"
+review_by = "2027-01-15"

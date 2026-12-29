@@ -63,20 +63,20 @@ no version in this file has ever matched — 40 is not a month, and
 
 ### Security
 
-- **The Critical Node flaw in Playwright's driver (CVE-2026-143945) is accepted until 2027-01-01:
-  cookieradar does not reach it.** It is in V8's `JSON.parse()` and needs malformed JSON chosen by
-  the attacker. Read in the driver's code: on cookieradar's path `JSON.parse()` only reads JSON
-  written by Chromium, by the Python client or by Playwright itself; the one call that takes text
-  from a page sits behind a binding that only `expose_binding`, `expose_function`,
-  `route_web_socket`, the recorder or WebAuthn credentials install, and cookieradar uses none.
-  Playwright 1.66.1 carries the fixed Node 26.15.1 and is admitted by the fourteen-day rule on
-  2027-01-01; 1.66.0, due on 2026-12-24 for the four High flaws, still carries Node 26.15.0.
+- **22 accepted findings are deleted, because the image does not have the flaw.** 20 are krb5, fixed by Debian; the
+  others are libxml2 CVE-2026-86139, whose code is not in Debian's 2.9.14, and Xvfb CVE-2023-5574, no longer installed.
+- **59 accepted findings were reviewed and renewed to 2027-01-31.** 57 were measured again in the v2026.49 image and
+  2 read again in the tests (`SECURITY-EXCEPTIONS.toml`).
+- **Three new findings are accepted until 2027-01-31: a scan does not reach them.** They are NSS CVE-2026-149235,
+  krb5 CVE-2026-144715 and glibc CVE-2026-146838. The krb5 CVE-2026-144713 entry now covers both scanners.
+- **Five flaws of the Node in Playwright's driver are accepted until 2027-01-15: an audited site did not trigger them.**
+  CVE-2026-143941, CVE-2026-143942, CVE-2026-143943, CVE-2026-143948 and the Critical CVE-2026-143945. 1.66.1 fixes them.
 - **Two SQLite FTS5 alerts of 2026-12-19 are accepted: nothing in the image reaches FTS5.**
   CVE-2026-154739 and CVE-2026-154740 are heap overflows in SQLite's full-text search, and
   Debian has no fix in any suite. Unlike the base-image entries of 2026-12-17, the vulnerable
   library is installed. Measured in the `latest` image on amd64 and arm64, it is loaded by
   Python's `sqlite3` module, which nothing imports, by `liblastlog2`, and by NSS's key store in
-  Chromium, whose SQL holds no FTS5 query. Review by 2026-12-31, with the other sqlite entries.
+  Chromium, whose SQL holds no FTS5 query. Review by 2027-01-31, with the other sqlite entries.
 - **Four base-image alerts of 2026-12-17 are accepted: the code they are about is not in the
   image.** CVE-2026-151128 and CVE-2026-151129 are in Perl's Module::Load, which ships in
   `perl-modules-5.40`; the image has only `perl-base`. CVE-2026-91094 is in `dpkg-source`
@@ -84,13 +84,13 @@ no version in this file has ever matched — 40 is not a month, and
   CVE-2026-119586 is in the SQLite shell (`sqlite3`); the image has only `libsqlite3-0`. Measured
   in the `latest` image, rebuilt from v2026.49 on 2026-12-17, on amd64 and arm64: none of those
   packages is installed and none of the vulnerable files exists. Debian has no fix for any of
-  them in trixie. Review by 2026-12-31, with the other base-image entries.
+  them in trixie. Review by 2027-01-31, with the other base-image entries.
 - **Three krb5 alerts of 2026-12-17 are accepted: they are about the KDC and Kerberos logins this
   image does not have.** CVE-2026-137717 and CVE-2026-144714 are in the KDC (`krb5-kdc`), and
   CVE-2026-144713 in the `auth_to_local` rules of krb5.conf that a service accepting Kerberos
   logins applies. The image has only the client libraries, which Chromium needs through
   libcups2t64. Measured in the `latest` image on amd64 and arm64: `krb5-kdc` is not installed,
-  no krb5kdc exists, and there is no krb5.conf. Review by 2026-12-31.
+  no krb5kdc exists, and there is no krb5.conf. Review by 2027-01-31.
 - **shadow CVE-2026-150246 needed no entry.** Docker Scout reported it on 2026-12-17 against
   Debian's `shadow` 1:4.17.4-2+deb13u1; Debian fixed it in 1:4.17.5-0+deb13u1 (DSA-6714-1),
   and the `v2026.49` and `latest` images were rebuilt from scratch the same day by a dispatch of
@@ -100,12 +100,9 @@ no version in this file has ever matched — 40 is not a month, and
   CPAN::Meta::YAML, which ships in `perl-modules-5.40` and `libcpan-meta-yaml-perl`, and the image
   has only `perl-base`. Measured in the `latest` image on amd64 and arm64 on 2026-12-11: neither
   package is installed and no `CPAN/Meta/YAML.pm` exists. Debian marks it no-dsa for trixie.
-  Review by 2026-12-31, with the other base-image entries.
-- **The four expat entries were reviewed on their date and hold to 2026-12-31.** CVE-2026-137992
-  (Docker Scout and Trivy), CVE-2026-141595 and CVE-2026-141596 were due on 2026-12-15. Read on
-  2026-12-11: the upstream fixes are merged but no libexpat release carries them (the latest is
-  2.11.0), the Debian bugs have no fixed version, and the rebuilt image still has libexpat1
-  2.9.0-1~deb13u1, linked by Playwright's chromium-1255 on both architectures.
+  Review by 2027-01-31, with the other base-image entries.
+- **No scan makes Chromium call the system's expat.** Calls were recorded in real scans of pages with XML: there was not
+  one. The ten expat entries now say so; three of the flaws are fixed upstream, but in no release yet.
 - **glibc CVE-2026-84243 and CVE-2026-136270, and dbus CVE-2026-143951, needed no entry.** Docker
   Scout reported them on 2026-12-10; Debian fixed glibc in 2.41-12+deb13u6 (DSA-6693-1) and dbus
   in 1.16.6-0+deb13u1 (DSA-6692-1). The `v2026.49` and `latest` images were rebuilt on 2026-12-11
