@@ -63,6 +63,8 @@ no version in this file has ever matched — 40 is not a month, and
 
 ### Security
 
+- **SQLite FTS5 CVE-2026-159452 is accepted: only Chromium's key store uses the library.** Debian has no fix in
+  trixie. The entry names no scanner, so it covers both Docker Scout and Trivy. Review by 2027-03-31.
 - **22 accepted findings are deleted, because the image does not have the flaw.** 20 are krb5, fixed by Debian; the
   others are libxml2 CVE-2026-86139, whose code is not in Debian's 2.9.14, and Xvfb CVE-2023-5574, no longer installed.
 - **59 accepted findings were reviewed and renewed to 2027-01-31.** 57 were measured again in the v2026.49 image and
