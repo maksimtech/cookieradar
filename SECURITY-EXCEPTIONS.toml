@@ -1452,6 +1452,53 @@ Debian still lists it for trixie.
 """
 review_by = "2027-01-31"
 
+[[exception]]
+id = "CVE-2026-159452"
+where = "sqlite3 3.46.1-7+deb13u2 (libsqlite3-0), python slim-trixie base image"
+why = """
+SQLite before 3.55.0: an FTS5 heap buffer overflow in \
+fts5PoslistFilterCallback(), reached by a column-filtered MATCH query on a \
+malformed FTS5 index, in a database file the attacker supplies or through \
+SQL that writes the FTS5 shadow tables (CVE record of 2026-12-24).
+
+No `source`, on purpose. Trivy rated it high on 2026-12-31 (code-scanning \
+alert 412); Docker Scout reads the same package and may report it at any \
+scan. An entry tied to Trivy would leave Docker Scout's alert unexplained, \
+and the reason is the same whoever reports it.
+
+Debian, read on 2027-01-01: trixie is vulnerable, no-dsa, "Minor issue"; \
+fixed in forky and sid at 3.55.0-1. The function is in 3.46.1, and the \
+image's library runs a column-filtered MATCH query.
+
+Present, used by Chromium's NSS, and not reached. Measured on 2027-01-01 in \
+the image built that day from main (b5e9dd6), on amd64, with no network: \
+`audit` of an HTTP and of an HTTPS site, and two scans of the HTTPS site \
+with its certificate accepted, recording every database this library opened \
+and every statement given to it. Nothing on HTTP. On HTTPS only Chromium's \
+main process loaded it, for NSS, which opened its own two files, cert9.db \
+and key4.db in ~/.local/share/pki/nssdb. None of the 33 distinct statements \
+has FTS5, MATCH, NEAR, ATTACH or a virtual table. The site had such SQL in \
+its text, its storage and its certificate, and offered a database named \
+cert9.db to download: none of it got there. A Python that runs a \
+column-filtered MATCH, the control, was seen.
+
+On arm64 the same scans were tried and Chromium's pages crashed, under \
+emulation. There the files were read, with the same answers, and NSS was run \
+without Chromium, as on amd64: a new store, a certificate with that SQL in \
+its name, a second opening. Same statements on both, none with FTS5.
+
+Who supplies the files: NSS creates them in the container. An audited site \
+cannot name or replace them.
+
+Two other copies of SQLite are in the image. This alert is about neither, \
+and that recording does not see them. Chromium's is built into the browser \
+and has no FTS5 in it. The one in Playwright's Node is 3.54.1, with \
+playwright 1.66.0, has FTS5 and is older than the fix; no Node process of \
+those scans loaded it, while a Node told to was seen loading it. Look again \
+when Playwright is updated.
+"""
+review_by = "2027-03-31"
+
 # ─────────────────────────────────────────────────────────────────────────────
 # The Node.js inside Playwright's wheel, driver/node: the runtime of Playwright's
 # driver, which the wheel carries as a binary. Docker Scout reported four High

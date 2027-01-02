@@ -363,6 +363,25 @@ def test_the_real_file_of_this_repository_parses():
 PLACEHOLDER = "@" * 2
 
 
+def _real_entries():
+    root = pathlib.Path(__file__).resolve().parent.parent
+    return load_exceptions(root / "SECURITY-EXCEPTIONS.toml")
+
+
+@pytest.mark.parametrize("scanners", [["Docker Scout"], ["Trivy"], ["Docker Scout", "Trivy"]])
+def test_the_sqlite_poslist_flaw_is_explained_whichever_scanner_reports_it(scanners):
+    """CVE-2026-159452 turned main red when Trivy rated it high, on 2026-12-31 (code-scanning
+    alert 412). The reason is about the library, not about who reports it, so its entry names
+    no scanner: one tied to Trivy would turn the build red the day Docker Scout reports it."""
+    entries = [entry for entry in _real_entries() if entry.id == "CVE-2026-159452"]
+    alerts = [alert(n, "CVE-2026-159452", tool=tool) for n, tool in enumerate(scanners, 1)]
+
+    verdict = review(alerts, entries, today=TODAY)
+
+    assert [(a["tool"]["name"], a["rule"]["id"]) for a in verdict.unexplained] == []
+    assert len(entries) == 1 and verdict.unused == []
+
+
 def test_no_placeholder_is_left_in_the_exceptions_file():
     """The whole file is read as text and not entry by entry: the comments above a
     block carry measurements the entries rest on."""
